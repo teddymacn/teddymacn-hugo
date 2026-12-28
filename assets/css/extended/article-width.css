@@ -1,29 +1,29 @@
-/* Single-post article width — scoped to regular article pages (body without .list). */
-body:not(.list) {
-    --article-gutter: clamp(16px, 4vw, 32px);
-    --article-max-width: 1280px;
+/* Shared header/content outer width — applies to all pages, including single posts. */
+:root {
+    --page-gutter: clamp(16px, 4vw, 32px);
+    --page-max-width: 1280px;
 }
 
-body:not(.list) .main {
+body .main {
     width: 100%;
-    max-width: calc(min(88vw, var(--article-max-width)) + var(--article-gutter) * 2);
-    padding-inline: var(--article-gutter);
+    max-width: calc(min(88vw, var(--page-max-width)) + var(--page-gutter) * 2);
+    padding-inline: var(--page-gutter);
 }
 
-/* Align the shared header's inner content with the widened article column on single posts. */
-body:not(.list) .header .nav {
-    max-width: calc(min(88vw, var(--article-max-width)) + var(--article-gutter) * 2);
-    padding-inline: var(--article-gutter);
+/* Align the shared header's inner content with the main content column. */
+body .header .nav {
+    max-width: calc(min(88vw, var(--page-max-width)) + var(--page-gutter) * 2);
+    padding-inline: var(--page-gutter);
 }
 
-body:not(.list) .header .nav .logo,
-body:not(.list) .header .nav #menu {
+body .header .nav .logo,
+body .header .nav #menu {
     margin-inline: 0;
 }
 
 @media screen and (max-width: 768px) {
-    body:not(.list) .main,
-    body:not(.list) .header .nav {
+    body .main,
+    body .header .nav {
         max-width: none;
     }
 }
