@@ -1,0 +1,39 @@
+{{- define "main" }}
+
+{{- if .Title }}
+<header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- if .Description }}
+    <div class="post-description">
+        {{ .Description }}
+    </div>
+    {{- end }}
+</header>
+{{- end }}
+
+{{- $type := .Type }}
+{{- $activeTerms := slice }}
+{{- range $key, $value := .Data.Terms.Alphabetical }}
+{{- $activePages := partial "active-posts.html" .Pages }}
+{{- if gt (len $activePages) 0 }}
+{{- $activeTerms = $activeTerms | append (dict "Name" .Name "Count" (len $activePages)) }}
+{{- end }}
+{{- end }}
+
+{{- with $activeTerms }}
+<ul class="terms-tags">
+    {{- range . }}
+    {{- $name := .Name }}
+    {{- $count := .Count }}
+    {{- with site.GetPage (printf "/%s/%s" $type $name) }}
+    <li>
+        <a href="{{ .Permalink }}">{{ .Name }} <sup><strong><sup>{{ $count }}</sup></strong></sup> </a>
+    </li>
+    {{- end }}
+    {{- end }}
+</ul>
+{{- else }}
+<p class="empty-state">No active posts yet. Visit the <a href="{{ "archives/" | relURL }}">Archives</a> for earlier writing.</p>
+{{- end }}
+
+{{- end }}{{/* end main */ -}}

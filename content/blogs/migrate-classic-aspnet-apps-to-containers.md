@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "Migrate Classic ASP.NET Apps to Containers"
 date: 2023-12-28
 #description: ""

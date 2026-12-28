@@ -1,0 +1,40 @@
+/* Archived post indicators and empty active-listing state. */
+.archived-badge {
+    display: inline-block;
+    align-self: center;
+    flex: 0 0 auto;
+    margin-inline-start: 8px;
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--secondary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.empty-state,
+.home-empty {
+    margin: 0;
+    padding: 22px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    color: var(--secondary);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+}
+
+.empty-state a,
+.home-empty a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.empty-state a:hover,
+.home-empty a:hover {
+    color: var(--primary);
+}

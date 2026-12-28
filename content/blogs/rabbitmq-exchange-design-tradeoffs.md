@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "RabbitMQ Exchange and Queue Design Trade-off"
 date: "2016-02-23"
 #description: ""

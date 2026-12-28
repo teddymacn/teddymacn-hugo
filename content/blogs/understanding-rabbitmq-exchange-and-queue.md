@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "Understanding RabbitMQ Exchange and Queue"
 date: "2016-02-22"
 #description: ""

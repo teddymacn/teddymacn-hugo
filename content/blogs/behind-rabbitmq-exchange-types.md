@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "Behind RabbitMQ Exchange Types"
 date: "2016-02-18"
 #description: ""
