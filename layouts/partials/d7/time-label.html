@@ -1,0 +1,11 @@
+{{- $page := .page -}}
+{{- $format := .format -}}
+{{- $label := "" -}}
+{{- if eq $format "video" -}}
+  {{- $mins := $page.Params.watchTime | default $page.ReadingTime -}}
+  {{- $label = printf "%v min watch" $mins -}}
+{{- else -}}
+  {{- $mins := $page.Params.readingTime | default $page.ReadingTime -}}
+  {{- $label = printf "%v min read" $mins -}}
+{{- end -}}
+{{- return $label -}}

@@ -1,0 +1,82 @@
+{{- define "main" }}
+{{- $format := partial "d7/format.html" . }}
+{{- $label := $format | humanize | title }}
+{{- $profile := site.Params.profileMode }}
+{{- $author := partial "author.html" . | default ($profile.title | default site.Title) }}
+{{- $summary := partial "d7/summary.html" . }}
+{{- $timeLabel := partial "d7/time-label.html" (dict "page" . "format" $format) }}
+{{- $sectionLabel := .Section | humanize | title | default "Blogs" }}
+{{- $tags := .GetTerms "tags" }}
+<div class="article-main d7-article" data-format="{{ $format }}">
+    <section class="masthead" aria-label="Site identity">
+        {{- with $profile.imageUrl }}
+        <img class="masthead-avatar" src="{{ . | relURL }}" alt="{{ $profile.title | default site.Title }} avatar" width="34" height="34" decoding="async">
+        {{- end }}
+        <div class="masthead-copy">
+            <p class="masthead-title">{{ site.Title }}</p>
+            {{- with ($profile.subtitle | default site.Params.description) }}
+            <p class="masthead-subtitle">{{ . }}</p>
+            {{- end }}
+        </div>
+        <span class="masthead-meta">Article</span>
+    </section>
+
+    <div class="article-shell">
+        <div class="article-topline">
+            <a href="{{ "/" | relURL }}">← Stream</a>
+            <span class="sep" aria-hidden="true">/</span>
+            <span>{{ $sectionLabel }}</span>
+            <span class="pill pill--ink">{{ $label }}</span>
+            {{- if .Params.archived }}<span class="pill">Archived</span>{{ end }}
+        </div>
+        <header class="article-head">
+            <h1 class="article-title">{{ .Title }}</h1>
+            {{- with $summary }}
+            <p class="article-deck">{{ . }}</p>
+            {{- end }}
+            <div class="article-meta">
+                {{- with $author }}<span>{{ . }}</span>{{ end }}
+                <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "Jan 2, 2006" }}</time>
+                <span>{{ $timeLabel }}</span>
+                <span>{{ $label }}</span>
+                {{- range $tags }}<a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end }}
+            </div>
+        </header>
+        {{- if .Param "ShowToc" }}
+        {{- $headers := findRE "<h[1-6].*?>(.|\n])+?</h[1-6]>" .Content }}
+        {{- if ge (len $headers) 1 }}
+        <div class="article-toc">
+            {{ partial "toc.html" . }}
+        </div>
+        {{- end }}
+        {{- end }}
+    </div>
+
+    {{- if .Content }}
+    <article class="post-content article-body">
+        {{- if not (.Param "disableAnchoredHeadings") }}
+        {{- partial "anchored_headings.html" .Content -}}
+        {{- else }}{{ .Content }}{{ end }}
+    </article>
+    {{- end }}
+
+    <div class="article-shell article-end-shell">
+        <div class="article-end">
+            <a href="{{ "/" | relURL }}">← Back to stream</a>
+            <a href="{{ "archives/" | relURL }}">Archives →</a>
+        </div>
+        {{- if (.Param "ShowPostNavLinks") }}
+        {{- partial "post_nav_links.html" . }}
+        {{- end }}
+        {{- if (and site.Params.ShowShareButtons (ne .Params.disableShare true)) }}
+        {{- partial "share_icons.html" . }}
+        {{- end }}
+    </div>
+
+    {{- if (.Param "comments") }}
+    <div class="article-shell comments-shell">
+        {{- partial "comments.html" . }}
+    </div>
+    {{- end }}
+</div>
+{{- end }}

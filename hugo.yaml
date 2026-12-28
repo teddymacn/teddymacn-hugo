@@ -69,7 +69,7 @@ params:
     enabled: true
     title: "Teddy Ma"
     subtitle: "Human ideas. Built with AI."
-    imageUrl: "https://avatars.githubusercontent.com/u/16752428?v=4"
+    imageUrl: "images/teddy-avatar.jpg"
     imageWidth: 120
     imageHeight: 120
     buttons:
@@ -78,7 +78,7 @@ params:
       - name: Github
         url: "https://github.com/teddymacn"
       - name: "@teddyma_cn"
-        url: "https://twitter.com/teddyma_cn"
+        url: "https://x.com/teddyma_cn"
 
 outputs:
   home:

@@ -1,0 +1,35 @@
+{{- /* D7 responsive native video (controls, no autoplay). Usage: {{< video src="clip.mp4" poster="poster.svg" caption="..." width="1280" height="720" >}} */ -}}
+{{- $src := .Get "src" -}}
+{{- $poster := .Get "poster" -}}
+{{- $caption := .Get "caption" -}}
+{{- $title := .Get "title" | default ($caption | plainify) | default "Embedded video" -}}
+{{- $width := .Get "width" -}}
+{{- $height := .Get "height" -}}
+{{- $aspect := .Get "aspect" | default "16 / 9" -}}
+{{- $type := .Get "type" -}}
+{{- if not $src -}}{{ errorf "video shortcode requires src: %s" .Position }}{{ end -}}
+{{- $resolved := partial "d7/resolve-media.html" (dict "page" .Page "src" $src) -}}
+{{- $url := $resolved.url -}}
+{{- $posterUrl := "" -}}
+{{- with $poster -}}
+  {{- $p := partial "d7/resolve-media.html" (dict "page" $.Page "src" .) -}}
+  {{- $posterUrl = $p.url -}}
+{{- end -}}
+{{- if not $type -}}
+  {{- $ext := lower (path.Ext $src) -}}
+  {{- if eq $ext ".webm" -}}{{- $type = "video/webm" -}}
+  {{- else if eq $ext ".ogv" -}}{{- $type = "video/ogg" -}}
+  {{- else if eq $ext ".mov" -}}{{- $type = "video/quicktime" -}}
+  {{- else -}}{{- $type = "video/mp4" -}}{{- end -}}
+{{- end -}}
+<figure class="bleed bleed-block d7-media-figure d7-video-figure">
+  <div class="media-box media-video" style="{{ printf "aspect-ratio: %s;" $aspect | safeCSS }}">
+    <video controls preload="metadata" playsinline{{ with $width }} width="{{ . }}"{{ end }}{{ with $height }} height="{{ . }}"{{ end }}{{ with $posterUrl }} poster="{{ . }}"{{ end }} aria-label="{{ $title }}">
+      <source src="{{ $url }}" type="{{ $type }}">
+      Your browser does not support embedded video. <a href="{{ $url }}">Download the video</a>.
+    </video>
+  </div>
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

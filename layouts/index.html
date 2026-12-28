@@ -2,133 +2,158 @@
 {{- $profile := site.Params.profileMode }}
 {{- $siteTitle := site.Title }}
 {{- $author := $profile.title | default $siteTitle }}
-{{- $subtitle := $profile.subtitle }}
-{{- $imageUrl := $profile.imageUrl }}
-{{- $imageWidth := $profile.imageWidth | default 120 }}
-{{- $imageHeight := $profile.imageHeight | default 120 }}
-<div class="home-page">
-    <section class="home-hero" aria-labelledby="home-title">
-        {{- with $imageUrl }}
-        <div class="home-avatar-wrap">
-            <img class="home-avatar" draggable="false" src="{{ . | absURL }}" alt="{{ $author }}"
-                width="{{ $imageWidth }}" height="{{ $imageHeight }}" decoding="async">
-        </div>
+{{- $subtitle := $profile.subtitle | default site.Params.description }}
+{{- $avatar := $profile.imageUrl }}
+{{- $githubUrl := "" }}
+{{- $xUrl := "" }}
+{{- range $profile.buttons }}
+  {{- $url := trim (.url | default "") " " }}
+  {{- if in $url "github.com" }}{{ $githubUrl = $url }}{{ end }}
+  {{- if or (in $url "twitter.com") (in $url "x.com") }}{{ $xUrl = $url }}{{ end }}
+{{- end }}
+{{- if not $githubUrl }}{{ $githubUrl = "https://github.com/teddymacn" }}{{ end }}
+{{- if not $xUrl }}{{ $xUrl = "https://twitter.com/teddyma_cn" }}{{ end }}
+{{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+{{- $posts = partial "active-posts.html" $posts }}
+{{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
+{{- $posts = $posts.ByDate.Reverse }}
+{{- $formats := slice "text" "image" "video" "interactive" }}
+{{- $counts := newScratch }}
+{{- $counts.Set "all" (len $posts) }}
+{{- range $formats }}{{ $counts.Set . 0 }}{{ end }}
+{{- range $posts }}
+  {{- $f := partial "d7/format.html" . }}
+  {{- $counts.Add $f 1 }}
+{{- end }}
+<div class="home-main d7-home">
+    <section class="masthead" aria-label="Site identity">
+        {{- with $avatar }}
+        <img class="masthead-avatar" src="{{ . | relURL }}" alt="{{ $author }} avatar" width="34" height="34" decoding="async">
         {{- end }}
-        <div class="home-hero-copy">
-            <p class="home-eyebrow">{{ $author }}</p>
-            <h1 class="home-title" id="home-title">{{ $siteTitle }}</h1>
+        <div class="masthead-copy">
+            <p class="masthead-title">{{ $siteTitle }}</p>
             {{- with $subtitle }}
-            <p class="home-subtitle">{{ . }}</p>
+            <p class="masthead-subtitle">{{ . }}</p>
             {{- end }}
-            {{- with $profile.buttons }}
-            <div class="home-actions">
-                {{- range . }}
-                {{- $url := trim .url " " }}
-                {{- $external := findRE "://" $url }}
-                {{- if and (not $external) (eq (strings.TrimSuffix "/" $url) "/blogs") }}
-                <a class="home-action home-action--primary" href="{{ "blogs/" | relURL }}" title="{{ .name }}">
-                    <span>{{ .name }}</span>
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 12h14"></path>
-                        <path d="m12 5 7 7-7 7"></path>
-                    </svg>
-                </a>
-                {{- else }}
-                <a class="home-action" href="{{ $url }}" title="{{ .name }}"
-                    {{- if $external }} target="_blank" rel="noopener noreferrer"{{ end }}>
-                    <span>{{ .name }}</span>
-                    {{- if $external }}
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                        <path d="M15 3h6v6"></path>
-                        <path d="M10 14 21 3"></path>
-                    </svg>
-                    {{- end }}
-                </a>
-                {{- end }}
-                {{- end }}
-            </div>
-            {{- end }}
+            <p class="masthead-links">
+                <a class="masthead-link" href="{{ $githubUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $author }} on GitHub">GitHub <span class="ext-arrow" aria-hidden="true">↗</span></a>
+                <span class="masthead-link-sep" aria-hidden="true">·</span>
+                <a class="masthead-link" href="{{ $xUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $author }} on X (@teddyma_cn)">X @teddyma_cn <span class="ext-arrow" aria-hidden="true">↗</span></a>
+            </p>
         </div>
+        <span class="masthead-meta">Stream</span>
     </section>
 
-    {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
-    {{- $posts = partial "active-posts.html" $posts }}
-    {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
-    {{- $recent := $posts.ByDate.Reverse | first 5 }}
-    <section class="home-section home-writing" aria-labelledby="recent-writing-title">
-        <header class="home-section-head">
-            <h2 class="home-section-title" id="recent-writing-title">Recent writing</h2>
-            <a class="home-section-link" href="{{ "blogs/" | relURL }}">All writing
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                </svg>
-            </a>
-        </header>
-        {{- with $recent }}
-        <ol class="home-post-list">
+    <div class="stream-shell">
+        <div class="stream-head">
+            <h1>Stream</h1>
+            <a class="feed-link" href="{{ "archives/" | relURL }}">Archives →</a>
+        </div>
+
+        {{- if eq (len $posts) 0 }}
+        <p class="empty-state" data-empty-all>No active posts yet. Visit the <a href="{{ "archives/" | relURL }}">Archives</a> for earlier writing.</p>
+        {{- end }}
+
+        <div class="format-bar" role="group" aria-label="Filter stream by format" data-format-bar>
+            <span class="label" aria-hidden="true">Formats</span>
+            <button class="chip chip--active" type="button" data-format="all" data-label="All" aria-pressed="true">All<span class="sr-only"> ({{ $counts.Get "all" }})</span></button>
+            {{- range $formats }}
+            {{- $f := . }}
+            {{- $label := $f | humanize | title }}
+            <button class="chip" type="button" data-format="{{ $f }}" data-label="{{ $label }}" aria-pressed="false">{{ $label }}<span class="sr-only"> ({{ $counts.Get $f }})</span></button>
+            {{- end }}
+        </div>
+
+        <p class="sr-only" id="stream-status" role="status" aria-live="polite">Showing {{ len $posts }} {{ cond (eq (len $posts) 1) "post" "posts" }}.</p>
+        <p class="empty-state filter-empty" id="stream-filter-empty" hidden>No <span data-filter-label>posts</span> posts yet. Visit the <a href="{{ "archives/" | relURL }}">Archives</a> for earlier writing.</p>
+
+        {{- with $posts }}
+        <ol class="stream" id="stream-list">
             {{- range . }}
-            {{- $summary := .Params.summary | default (.Summary | plainify | htmlUnescape) }}
-            {{- $summary = $summary | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 180 }}
-            <li class="home-post-item">
-                <article class="home-post">
-                    <div class="home-post-meta">
-                        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format (default ":date_long" site.Params.DateFormat) }}</time>
-                        <span class="home-meta-dot" aria-hidden="true">·</span>
-                        <span>{{ .ReadingTime }} min read</span>
-                    </div>
-                    <h3 class="home-post-title">
-                        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
-                    </h3>
-                    {{- with $summary }}
-                    <p class="home-post-summary">{{ . }}</p>
-                    {{- end }}
-                </article>
+            {{- $format := partial "d7/format.html" . }}
+            {{- $label := $format | humanize | title }}
+            {{- $summary := partial "d7/summary.html" . }}
+            {{- $summary = $summary | truncate 190 }}
+            {{- $time := partial "d7/time-label.html" (dict "page" . "format" $format) }}
+            {{- $media := partial "d7/stream-media.html" (dict "page" . "format" $format) }}
+            <li class="stream-item" data-stream-item data-format="{{ $format }}">
+                <div class="stream-item-head">
+                    <span class="pill pill--ink">{{ $label }}</span>
+                    {{- if .Params.archived }}<span class="pill">Archived</span>{{ end }}
+                    <time class="date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "Jan 2, 2006" }}</time>
+                </div>
+                <div class="stream-copy">
+                    <h2 class="stream-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+                    {{- with $summary }}<p class="stream-excerpt">{{ . }}</p>{{ end }}
+                </div>
+                {{- with $media }}
+                <div class="stream-media">{{ . | safeHTML }}</div>
+                {{- end }}
+                <div class="stream-foot">
+                    <span>{{ $label }}</span>
+                    <span>{{ $time }}</span>
+                    {{- range .Params.tags }}<span>{{ . }}</span>{{ end }}
+                </div>
             </li>
             {{- end }}
         </ol>
-        {{- else }}
-        <p class="home-empty">No active posts yet. Visit the <a href="{{ "archives/" | relURL }}">Archives</a> for earlier writing.</p>
         {{- end }}
-    </section>
-
-    {{- $activeTags := slice }}
-    {{- range site.Taxonomies.tags.ByCount }}
-    {{- $activeTagPages := partial "active-posts.html" .Pages }}
-    {{- if gt (len $activeTagPages) 0 }}
-    {{- $activeTags = $activeTags | append (dict "Page" .Page "Count" (len $activeTagPages)) }}
-    {{- end }}
-    {{- end }}
-    {{- with $activeTags }}
-    <section class="home-section home-topics" aria-labelledby="topics-title">
-        <header class="home-section-head">
-            <h2 class="home-section-title" id="topics-title">Topics</h2>
-            <a class="home-section-link" href="{{ "tags/" | relURL }}">All tags
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                </svg>
-            </a>
-        </header>
-        <ul class="home-topic-list">
-            {{- range . }}
-            {{- $count := .Count }}
-            {{- with .Page }}
-            <li>
-                <a class="home-topic" href="{{ .RelPermalink }}">
-                    <span>{{ .Name }}</span>
-                    <span class="home-topic-count" aria-label="{{ $count }} {{ cond (eq $count 1) "post" "posts" }}">{{ $count }}</span>
-                </a>
-            </li>
-            {{- end }}
-            {{- end }}
-        </ul>
-    </section>
-    {{- end }}
+    </div>
 </div>
+<script>
+(function () {
+    var bar = document.querySelector('[data-format-bar]');
+    if (!bar) return;
+    var chips = Array.prototype.slice.call(bar.querySelectorAll('[data-format]'));
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-stream-item]'));
+    var status = document.getElementById('stream-status');
+    var filterEmpty = document.getElementById('stream-filter-empty');
+    function apply(format, label) {
+        var shown = 0;
+        items.forEach(function (item) {
+            var match = format === 'all' || item.getAttribute('data-format') === format;
+            if (match) {
+                item.hidden = false;
+                item.removeAttribute('hidden');
+                shown++;
+            } else {
+                item.hidden = true;
+                item.setAttribute('hidden', '');
+            }
+        });
+        chips.forEach(function (chip) {
+            var active = chip.getAttribute('data-format') === format;
+            chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+            chip.classList.toggle('chip--active', active);
+        });
+        if (status) {
+            if (items.length === 0) {
+                status.textContent = 'No active posts yet.';
+            } else if (format === 'all') {
+                status.textContent = 'Showing all ' + items.length + (items.length === 1 ? ' post.' : ' posts.');
+            } else if (shown === 0) {
+                status.textContent = 'No ' + label + ' posts yet.';
+            } else {
+                status.textContent = 'Showing ' + shown + ' ' + label + (shown === 1 ? ' post.' : ' posts.');
+            }
+        }
+        if (filterEmpty) {
+            if (items.length > 0 && shown === 0) {
+                var labelEl = filterEmpty.querySelector('[data-filter-label]');
+                if (labelEl) labelEl.textContent = label;
+                filterEmpty.hidden = false;
+                filterEmpty.removeAttribute('hidden');
+            } else {
+                filterEmpty.hidden = true;
+                filterEmpty.setAttribute('hidden', '');
+            }
+        }
+    }
+    chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            apply(chip.getAttribute('data-format'), chip.getAttribute('data-label') || chip.textContent.trim());
+        });
+    });
+})();
+</script>
 {{- end }}

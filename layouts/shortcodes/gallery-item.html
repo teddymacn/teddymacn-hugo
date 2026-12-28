@@ -1,0 +1,23 @@
+{{- /* One gallery figure. Usage inside {{< gallery >}}: {{< gallery-item src="..." alt="..." caption="..." >}} */ -}}
+{{- $src := .Get "src" -}}
+{{- $alt := .Get "alt" -}}
+{{- $caption := .Get "caption" -}}
+{{- if not $src -}}{{ errorf "gallery-item shortcode requires src: %s" .Position }}{{ end -}}
+{{- if not $alt -}}{{ errorf "gallery-item shortcode requires alt text: %s" .Position }}{{ end -}}
+{{- $resolved := partial "d7/resolve-media.html" (dict "page" .Page "src" $src) -}}
+{{- $url := $resolved.url -}}
+{{- $res := $resolved.resource -}}
+{{- $w := .Get "width" -}}
+{{- $h := .Get "height" -}}
+{{- if and $res (not (in $res.MediaType.SubType "svg")) -}}
+  {{- if not $w }}{{ $w = printf "%d" $res.Width }}{{ end -}}
+  {{- if not $h }}{{ $h = printf "%d" $res.Height }}{{ end -}}
+{{- end -}}
+<figure class="strip-item">
+  <div class="media-box">
+    <img src="{{ $url }}" alt="{{ $alt }}"{{ with $w }} width="{{ . }}"{{ end }}{{ with $h }} height="{{ . }}"{{ end }} loading="lazy" decoding="async">
+  </div>
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

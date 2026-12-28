@@ -1,0 +1,24 @@
+{{- /* Resolve a media path against page-bundle resources first, then static/global URLs. */ -}}
+{{- $page := .page -}}
+{{- $src := strings.TrimSpace (.src | default "") -}}
+{{- $url := "" -}}
+{{- $resource := false -}}
+{{- if $src -}}
+  {{- $u := urls.Parse $src -}}
+  {{- if $u.IsAbs -}}
+    {{- $url = $src -}}
+  {{- else -}}
+    {{- $path := strings.TrimPrefix "./" $u.Path -}}
+    {{- $r := $page.Resources.Get $path -}}
+    {{- if not $r -}}
+      {{- $r = $page.Resources.GetMatch $path -}}
+    {{- end -}}
+    {{- if $r -}}
+      {{- $resource = $r -}}
+      {{- $url = $r.RelPermalink -}}
+    {{- else -}}
+      {{- $url = $src | relURL -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "url" $url "resource" $resource) -}}
