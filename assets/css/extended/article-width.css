@@ -1,0 +1,14 @@
+/* Single-post article width — scoped to regular article pages (body without .list). */
+body:not(.list) .main {
+    --article-gutter: clamp(16px, 4vw, 32px);
+    --article-max-width: 1280px;
+    width: 100%;
+    max-width: calc(min(88vw, var(--article-max-width)) + var(--article-gutter) * 2);
+    padding-inline: var(--article-gutter);
+}
+
+@media screen and (max-width: 768px) {
+    body:not(.list) .main {
+        max-width: none;
+    }
+}
