@@ -37,8 +37,17 @@
 {{- $pages = partial "active-posts.html" $pctx.RegularPages }}
 {{- $pages = where $pages "Layout" "!=" "search" }}
 {{- $pages = where $pages "Layout" "!=" "archives" }}
+{{- else if eq $.Kind "taxonomy" }}
+{{- $activeTerms := slice }}
+{{- range $pctx.Pages }}
+{{- $activeTermPages := partial "active-posts.html" .Pages }}
+{{- if gt (len $activeTermPages) 0 }}
+{{- $activeTerms = $activeTerms | append . }}
+{{- end }}
+{{- end }}
+{{- $pages = $activeTerms }}
 {{- else }}
-{{- $pages = $pctx.Pages }}
+{{- $pages = partial "active-posts.html" $pctx.Pages }}
 {{- end }}
 {{- $limit := site.Config.Services.RSS.Limit }}
 {{- if ge $limit 1 }}
@@ -61,7 +70,7 @@
     <language>{{ site.Language.LanguageCode }}</language>{{ with $authorEmail }}
     <managingEditor>{{.}}{{ with $authorName }} ({{ . }}){{ end }}</managingEditor>{{ end }}{{ with $authorEmail }}
     <webMaster>{{ . }}{{ with $authorName }} ({{ . }}){{ end }}</webMaster>{{ end }}{{ with site.Copyright }}
-    <copyright>{{ . | markdownify | plainify | strings.TrimPrefix "© " }}</copyright>{{ end }}{{ if and (not .Date.IsZero) (gt (len $pages) 0) }}
+    <copyright>{{ . | markdownify | plainify | strings.TrimPrefix "© " }}</copyright>{{ end }}{{ if and (not .Date.IsZero) (gt (len $pages) 0) (ne $.Kind "taxonomy") }}
     <lastBuildDate>{{ (index $pages.ByLastmod.Reverse 0).Lastmod.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>{{ end }}
     {{- with .OutputFormats.Get "RSS" }}
     {{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}

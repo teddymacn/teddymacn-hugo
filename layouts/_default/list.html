@@ -43,10 +43,8 @@
 {{- if .IsHome }}
 {{- $pages = where site.RegularPages "Type" "in" site.Params.mainSections }}
 {{- $pages = where $pages "Params.hiddenInHomeList" "!=" "true"  }}
-{{- $pages = partial "active-posts.html" $pages }}
-{{- else if .IsSection }}
-{{- $pages = partial "active-posts.html" $pages }}
 {{- end }}
+{{- $pages = partial "active-posts.html" $pages }}
 
 {{- $paginator := .Paginate $pages }}
 
@@ -54,7 +52,7 @@
 {{- partial "home_info.html" . }}
 {{- end }}
 
-{{- if and (or .IsHome .IsSection) (eq (len $paginator.Pages) 0) }}
+{{- if eq (len $paginator.Pages) 0 }}
 <p class="empty-state">No active posts yet. Visit the <a href="{{ "archives/" | relURL }}">Archives</a> for earlier writing.</p>
 {{- else }}
 {{- $term := .Data.Term }}
@@ -75,7 +73,6 @@
   <header class="entry-header">
     <h2 class="entry-hint-parent">
       {{- .Title }}
-      {{- partial "archived-badge.html" . }}
       {{- if .Draft }}
       <span class="entry-hint" title="Draft">
         <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" fill="currentColor">
