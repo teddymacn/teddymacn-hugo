@@ -42,6 +42,9 @@
                 {{- range $tags }}<a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end }}
             </div>
         </header>
+        {{- with partial "d7/cover.html" (dict "page" . "variant" "article") }}
+        <figure class="d7-cover">{{ . | safeHTML }}</figure>
+        {{- end }}
         {{- if .Param "ShowToc" }}
         {{- $headers := findRE "<h[1-6].*?>(.|\n])+?</h[1-6]>" .Content }}
         {{- if ge (len $headers) 1 }}
