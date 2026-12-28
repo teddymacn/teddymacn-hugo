@@ -1,4 +1,4 @@
-## Hugo Source Repo of Teddy's Knowledge Base
+## Hugo Source Repo of Teddy in the Loop
 
 This site is powered by [hugo](https://gohugo.io/), any changes auto-publish to github-pages.
 

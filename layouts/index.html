@@ -1,6 +1,7 @@
 {{- define "main" }}
 {{- $profile := site.Params.profileMode }}
-{{- $name := $profile.title | default site.Title }}
+{{- $siteTitle := site.Title }}
+{{- $author := $profile.title | default $siteTitle }}
 {{- $subtitle := $profile.subtitle }}
 {{- $imageUrl := $profile.imageUrl }}
 {{- $imageWidth := $profile.imageWidth | default 120 }}
@@ -9,13 +10,13 @@
     <section class="home-hero" aria-labelledby="home-title">
         {{- with $imageUrl }}
         <div class="home-avatar-wrap">
-            <img class="home-avatar" draggable="false" src="{{ . | absURL }}" alt="{{ $name }}"
+            <img class="home-avatar" draggable="false" src="{{ . | absURL }}" alt="{{ $author }}"
                 width="{{ $imageWidth }}" height="{{ $imageHeight }}" decoding="async">
         </div>
         {{- end }}
         <div class="home-hero-copy">
-            <p class="home-eyebrow">{{ site.Title }}</p>
-            <h1 class="home-title" id="home-title">{{ $name }}</h1>
+            <p class="home-eyebrow">{{ $author }}</p>
+            <h1 class="home-title" id="home-title">{{ $siteTitle }}</h1>
             {{- with $subtitle }}
             <p class="home-subtitle">{{ . }}</p>
             {{- end }}
