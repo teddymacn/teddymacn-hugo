@@ -1,14 +1,29 @@
 /* Single-post article width — scoped to regular article pages (body without .list). */
-body:not(.list) .main {
+body:not(.list) {
     --article-gutter: clamp(16px, 4vw, 32px);
     --article-max-width: 1280px;
+}
+
+body:not(.list) .main {
     width: 100%;
     max-width: calc(min(88vw, var(--article-max-width)) + var(--article-gutter) * 2);
     padding-inline: var(--article-gutter);
 }
 
+/* Align the shared header's inner content with the widened article column on single posts. */
+body:not(.list) .header .nav {
+    max-width: calc(min(88vw, var(--article-max-width)) + var(--article-gutter) * 2);
+    padding-inline: var(--article-gutter);
+}
+
+body:not(.list) .header .nav .logo,
+body:not(.list) .header .nav #menu {
+    margin-inline: 0;
+}
+
 @media screen and (max-width: 768px) {
-    body:not(.list) .main {
+    body:not(.list) .main,
+    body:not(.list) .header .nav {
         max-width: none;
     }
 }
