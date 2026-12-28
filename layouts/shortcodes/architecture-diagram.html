@@ -1,0 +1,89 @@
+{{- /* D7 architecture flow diagram for the first post. Static semantic HTML/CSS, no JS, no external assets. Usage: {{< architecture-diagram >}} */ -}}
+<figure class="bleed bleed-block d7-arch-fig">
+  <div class="d7-arch">
+    <div class="d7-arch__grid">
+      {{- /* Human in the loop */ -}}
+      <div class="d7-arch__node d7-arch__node--human d7-arch__item--me">
+        <span class="d7-arch__name">Me</span>
+        <span class="d7-arch__sub">Human in the loop</span>
+      </div>
+      <span class="d7-arch__link d7-arch__link--both d7-arch__item--l1" aria-hidden="true"></span>
+
+      {{- /* Cloud boundary: ChatGPT Dot and Slack */ -}}
+      <div class="d7-arch__group d7-arch__group--cloud d7-arch__item--cloud" role="group" aria-label="Cloud">
+        <span class="d7-arch__group-label" aria-hidden="true">Cloud</span>
+        <div class="d7-arch__chain">
+          <div class="d7-arch__node d7-arch__node--cloud">
+            <span class="d7-arch__name">ChatGPT Dot</span>
+            <span class="d7-arch__sub">Cloud orchestrator, no local access</span>
+          </div>
+          <span class="d7-arch__link d7-arch__link--both" aria-hidden="true"></span>
+          <div class="d7-arch__node d7-arch__node--cloud">
+            <span class="d7-arch__name">Slack channel</span>
+            <span class="d7-arch__sub">Cloud, free tier, sole integration</span>
+          </div>
+        </div>
+      </div>
+      <span class="d7-arch__link d7-arch__link--both d7-arch__item--l2" aria-hidden="true"></span>
+
+      {{- /* Home-machine boundary: Orca bot and local coding workers */ -}}
+      <div class="d7-arch__group d7-arch__group--home d7-arch__item--home" role="group" aria-label="Home machine">
+        <span class="d7-arch__group-label" aria-hidden="true">Home machine</span>
+        <div class="d7-arch__chain">
+          <div class="d7-arch__node d7-arch__node--home">
+            <span class="d7-arch__name">Orca bot</span>
+            <span class="d7-arch__sub">Home machine</span>
+          </div>
+          <span class="d7-arch__link" aria-hidden="true"></span>
+          <div class="d7-arch__node d7-arch__node--home">
+            <span class="d7-arch__name">Coding workers</span>
+            <span class="d7-arch__sub">Local agents</span>
+          </div>
+        </div>
+      </div>
+
+      {{- /* Separate cloud-inference dependency branching off the home-machine rail.
+             Desktop: horizontal link from Coding workers into its own panel.
+             Mobile: rail continues down to Publishing while a side stub branches to this panel. */ -}}
+      <div class="d7-arch__branch">
+        <span class="d7-arch__link d7-arch__branch-link" aria-hidden="true"></span>
+        <span class="d7-arch__branch-rail" aria-hidden="true"></span>
+        <span class="d7-arch__branch-stub" aria-hidden="true"></span>
+        <div class="d7-arch__group d7-arch__group--inference" role="group" aria-label="Cloud inference">
+          <span class="d7-arch__group-label" aria-hidden="true">Cloud inference</span>
+          <div class="d7-arch__chain">
+            <div class="d7-arch__node d7-arch__node--cloud">
+              <span class="d7-arch__name">Fireworks AI</span>
+              <span class="d7-arch__sub">DeepSeek V4.1 Flash 1214</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {{- /* Desktop-only drop from Orca to the publish chain (mobile uses the branch rail) */ -}}
+      <span class="d7-arch__link d7-arch__link--v d7-arch__item--drop" aria-hidden="true"></span>
+
+      {{- /* Publishing boundary: GitHub PR / owner approval > GitHub Pages > teddyma.cn */ -}}
+      <div class="d7-arch__group d7-arch__group--publish d7-arch__item--publish" role="group" aria-label="Publishing — owner approval">
+        <span class="d7-arch__group-label" aria-hidden="true">Publishing — owner approval</span>
+        <div class="d7-arch__chain d7-arch__chain--3">
+          <div class="d7-arch__node d7-arch__node--approval">
+            <span class="d7-arch__name">GitHub pull request</span>
+            <span class="d7-arch__sub">Owner approves merge</span>
+          </div>
+          <span class="d7-arch__link" aria-hidden="true"></span>
+          <div class="d7-arch__node d7-arch__node--publish">
+            <span class="d7-arch__name">GitHub Pages</span>
+            <span class="d7-arch__sub">Auto deploy</span>
+          </div>
+          <span class="d7-arch__link" aria-hidden="true"></span>
+          <div class="d7-arch__node d7-arch__node--site">
+            <span class="d7-arch__name">teddyma.cn</span>
+            <span class="d7-arch__sub">Live site</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption>How a task travels: from me through ChatGPT Dot and Slack to Orca&rsquo;s coding workers, with DeepSeek V4.1 Flash 1214 inference on Fireworks AI, and an owner-approved GitHub pull request publishing to teddyma.cn.</figcaption>
+</figure>

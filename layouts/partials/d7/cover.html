@@ -1,0 +1,44 @@
+{{- /* D7 post cover. Builds a responsive <picture> from page-bundle cover derivatives.
+  Usage: partial "d7/cover.html" (dict "page" $page "variant" "article"|"stream")
+  Front matter: cover.image points at one derivative, e.g. "cover-1200.jpg";
+  siblings cover-<width>.webp and cover-<width>.jpg are resolved from page resources.
+  Returns an empty string when the page has no cover. */ -}}
+{{- $page := .page -}}
+{{- $variant := .variant | default "article" -}}
+{{- $html := "" -}}
+{{- $image := "" -}}
+{{- with $page.Params.cover }}{{ $image = .image }}{{ end -}}
+{{- if $image -}}
+  {{- $widths := slice 480 800 1200 1672 -}}
+  {{- $base := replaceRE `-\d+\.(webp|jpe?g|png)$` "" $image -}}
+  {{- $webp := slice -}}
+  {{- $jpeg := slice -}}
+  {{- $fallback := $page.Resources.Get $image -}}
+  {{- range $widths -}}
+    {{- $w := . -}}
+    {{- with $page.Resources.Get (printf "%s-%d.webp" $base $w) -}}
+      {{- $webp = $webp | append (printf "%s %dw" .RelPermalink $w) -}}
+    {{- end -}}
+    {{- with $page.Resources.Get (printf "%s-%d.jpg" $base $w) -}}
+      {{- $jpeg = $jpeg | append (printf "%s %dw" .RelPermalink $w) -}}
+      {{- if eq $w 1200 -}}{{- $fallback = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $fallback -}}
+    {{- $alt := $page.Title -}}
+    {{- with $page.Params.cover }}{{ with .alt }}{{ $alt = . }}{{ end }}{{ end -}}
+    {{- $sizes := "(max-width: 768px) calc(100vw - 32px), (max-width: 932px) 88vw, 820px" -}}
+    {{- $loading := "eager" -}}
+    {{- if eq $variant "stream" -}}
+      {{- $sizes = "(max-width: 760px) calc(100vw - 64px), 400px" -}}
+      {{- $loading = "lazy" -}}
+    {{- end -}}
+    {{- $html = printf `<picture>` -}}
+    {{- with $webp -}}
+      {{- $html = printf `%s<source type="image/webp" srcset="%s" sizes="%s">` $html (delimit . ", ") $sizes -}}
+    {{- end -}}
+    {{- $html = printf `%s<img src="%s"%s sizes="%s" width="%d" height="%d" alt="%s" loading="%s" decoding="async"%s>` $html $fallback.RelPermalink (cond (gt (len $jpeg) 0) (printf ` srcset="%s"` (delimit $jpeg ", ")) "") $sizes $fallback.Width $fallback.Height (htmlEscape $alt) $loading (cond (eq $variant "article") ` fetchpriority="high"` "") -}}
+    {{- $html = printf `%s</picture>` $html -}}
+  {{- end -}}
+{{- end -}}
+{{- return $html -}}

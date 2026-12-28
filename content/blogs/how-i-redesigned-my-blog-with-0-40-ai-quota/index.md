@@ -5,6 +5,11 @@ author: Teddy
 summary: "ChatGPT Dot, Orca, Slack and DeepSeek: a practical experiment in human-directed, AI-powered software development."
 format: text
 tags: ["AI", "Agentic Coding", "Orca"]
+cover:
+  image: "cover-1200.jpg"
+  alt: "Editorial illustration in cream, teal, ochre and terracotta: Teddy works on a laptop at a desk while envelopes connect a home computer with a chat bubble, a cloud robot, three small coding robots and a published blog page."
+  hiddenInList: true
+  relative: true
 ---
 
 The first post on my redesigned blog is, appropriately, about how the blog itself was redesigned.
@@ -15,16 +20,7 @@ I wanted to try a different way of building software with AI. Instead of interac
 
 The architecture is surprisingly simple:
 
-~~~
-Me
- ↕ ChatGPT Dot (cloud)
- ↕ Slack (free tier)
- ↕ Orca bot (home machine)
- ↕ Coding workers ──► Fireworks AI
- ↕               DeepSeek V4.1 Flash 1214 GitHub
- ↓ GitHub Pages
- ↓ <http://teddyma.cn>
-~~~
+{{< architecture-diagram >}}
 
 ChatGPT Dot acts as my orchestrator. I describe what I want in natural language, and Dot translates my ideas into tasks, delegates them, follows progress and brings the results back to me.
 
