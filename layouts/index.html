@@ -1,0 +1,124 @@
+{{- define "main" }}
+{{- $profile := site.Params.profileMode }}
+{{- $name := $profile.title | default site.Title }}
+{{- $subtitle := $profile.subtitle }}
+{{- $imageUrl := $profile.imageUrl }}
+{{- $imageWidth := $profile.imageWidth | default 120 }}
+{{- $imageHeight := $profile.imageHeight | default 120 }}
+<div class="home-page">
+    <section class="home-hero" aria-labelledby="home-title">
+        {{- with $imageUrl }}
+        <div class="home-avatar-wrap">
+            <img class="home-avatar" draggable="false" src="{{ . | absURL }}" alt="{{ $name }}"
+                width="{{ $imageWidth }}" height="{{ $imageHeight }}" decoding="async">
+        </div>
+        {{- end }}
+        <div class="home-hero-copy">
+            <p class="home-eyebrow">{{ site.Title }}</p>
+            <h1 class="home-title" id="home-title">{{ $name }}</h1>
+            {{- with $subtitle }}
+            <p class="home-subtitle">{{ . }}</p>
+            {{- end }}
+            {{- with $profile.buttons }}
+            <div class="home-actions">
+                {{- range . }}
+                {{- $url := trim .url " " }}
+                {{- $external := findRE "://" $url }}
+                {{- if and (not $external) (eq (strings.TrimSuffix "/" $url) "/blogs") }}
+                <a class="home-action home-action--primary" href="{{ "blogs/" | relURL }}" title="{{ .name }}">
+                    <span>{{ .name }}</span>
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14"></path>
+                        <path d="m12 5 7 7-7 7"></path>
+                    </svg>
+                </a>
+                {{- else }}
+                <a class="home-action" href="{{ $url }}" title="{{ .name }}"
+                    {{- if $external }} target="_blank" rel="noopener noreferrer"{{ end }}>
+                    <span>{{ .name }}</span>
+                    {{- if $external }}
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <path d="M15 3h6v6"></path>
+                        <path d="M10 14 21 3"></path>
+                    </svg>
+                    {{- end }}
+                </a>
+                {{- end }}
+                {{- end }}
+            </div>
+            {{- end }}
+        </div>
+    </section>
+
+    {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+    {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
+    {{- $posts = $posts.ByDate.Reverse | first 5 }}
+    {{- with $posts }}
+    <section class="home-section home-writing" aria-labelledby="recent-writing-title">
+        <header class="home-section-head">
+            <h2 class="home-section-title" id="recent-writing-title">Recent writing</h2>
+            <a class="home-section-link" href="{{ "blogs/" | relURL }}">All writing
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                </svg>
+            </a>
+        </header>
+        <ol class="home-post-list">
+            {{- range . }}
+            {{- $summary := .Params.summary | default (.Summary | plainify | htmlUnescape) }}
+            {{- $summary = $summary | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 180 }}
+            <li class="home-post-item">
+                <article class="home-post">
+                    <div class="home-post-meta">
+                        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format (default ":date_long" site.Params.DateFormat) }}</time>
+                        <span class="home-meta-dot" aria-hidden="true">·</span>
+                        <span>{{ .ReadingTime }} min read</span>
+                    </div>
+                    <h3 class="home-post-title">
+                        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+                    </h3>
+                    {{- with $summary }}
+                    <p class="home-post-summary">{{ . }}</p>
+                    {{- end }}
+                </article>
+            </li>
+            {{- end }}
+        </ol>
+    </section>
+    {{- end }}
+
+    {{- with site.Taxonomies.tags }}
+    {{- $tags := .ByCount }}
+    <section class="home-section home-topics" aria-labelledby="topics-title">
+        <header class="home-section-head">
+            <h2 class="home-section-title" id="topics-title">Topics</h2>
+            <a class="home-section-link" href="{{ "tags/" | relURL }}">All tags
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                </svg>
+            </a>
+        </header>
+        <ul class="home-topic-list">
+            {{- range $tags }}
+            {{- $count := .Count }}
+            {{- with .Page }}
+            <li>
+                <a class="home-topic" href="{{ .RelPermalink }}">
+                    <span>{{ .Name }}</span>
+                    <span class="home-topic-count" aria-label="{{ $count }} {{ cond (eq $count 1) "post" "posts" }}">{{ $count }}</span>
+                </a>
+            </li>
+            {{- end }}
+            {{- end }}
+        </ul>
+    </section>
+    {{- end }}
+</div>
+{{- end }}
