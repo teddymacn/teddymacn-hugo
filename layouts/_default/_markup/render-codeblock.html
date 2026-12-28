@@ -1,0 +1,13 @@
+{{- $lang := .Type | default "text" -}}
+{{- $hl := "" -}}
+{{- if .Type -}}
+  {{- $hl = highlight .Inner .Type .Options -}}
+{{- else -}}
+  {{- $hl = highlight .Inner "text" .Options -}}
+{{- end -}}
+<div class="bleed bleed-block d7-code-wrap">
+  <div class="code-block">
+    <div class="code-head"><span>{{ $lang }}</span><span>code</span></div>
+    {{ $hl }}
+  </div>
+</div>

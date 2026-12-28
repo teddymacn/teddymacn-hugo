@@ -1,0 +1,30 @@
+{{- /* Resolve a post's stream format: explicit frontmatter `format` first, then inference from content/resources. */ -}}
+{{- $page := . -}}
+{{- $format := "" -}}
+{{- $aliases := dict
+  "text" "text" "note" "text" "article" "text"
+  "image" "image" "photo" "image" "gallery" "image" "figure" "image"
+  "video" "video" "watch" "video"
+  "interactive" "interactive" "html" "interactive" "embed" "interactive" "demo" "interactive" "iframe" "interactive"
+-}}
+{{- with .Params.format -}}
+  {{- $requested := lower (trim (printf "%v" .) " ") -}}
+  {{- with index $aliases $requested -}}
+    {{- $format = . -}}
+  {{- else -}}
+    {{- warnf "Unknown format %q on %s; inferring format from content." $requested $page.RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $format -}}
+  {{- $raw := lower .RawContent -}}
+  {{- if or (findRE `\{\{[<%]\s*(embed|interactive|html)\b` $raw) (isset .Params "embed") -}}
+    {{- $format = "interactive" -}}
+  {{- else if or (findRE `\{\{[<%]\s*video\b` $raw) (isset .Params "video") -}}
+    {{- $format = "video" -}}
+  {{- else if or (findRE `\{\{[<%]\s*(image|gallery|figure)\b` $raw) (isset .Params "image") (gt (len (.Resources.ByType "image")) 0) -}}
+    {{- $format = "image" -}}
+  {{- else -}}
+    {{- $format = "text" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $format -}}

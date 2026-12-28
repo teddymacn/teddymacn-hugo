@@ -1,0 +1,44 @@
+{{- /* D7 full-width figure image. Usage: {{< image src="..." alt="..." caption="..." width="1200" height="675" >}} */ -}}
+{{- $src := .Get "src" -}}
+{{- $alt := .Get "alt" -}}
+{{- $caption := .Get "caption" -}}
+{{- $width := .Get "width" -}}
+{{- $height := .Get "height" -}}
+{{- $class := .Get "class" | default "" -}}
+{{- if not $src -}}{{ errorf "image shortcode requires src: %s" .Position }}{{ end -}}
+{{- if not $alt -}}{{ errorf "image shortcode requires alt text: %s" .Position }}{{ end -}}
+{{- $resolved := partial "d7/resolve-media.html" (dict "page" .Page "src" $src) -}}
+{{- $url := $resolved.url -}}
+{{- $res := $resolved.resource -}}
+{{- $w := $width -}}
+{{- $h := $height -}}
+{{- $raster := and $res (not (in $res.MediaType.SubType "svg")) -}}
+{{- if $raster -}}
+  {{- if not $w }}{{ $w = printf "%d" $res.Width }}{{ end -}}
+  {{- if not $h }}{{ $h = printf "%d" $res.Height }}{{ end -}}
+{{- else if and (not $w) (not $h) -}}
+  {{- warnf "image shortcode should set width/height (or aspect-ratio) to avoid layout shift: %s" .Position -}}
+{{- end -}}
+{{- $srcset := "" -}}
+{{- if $raster -}}
+  {{- $wInt := int $w -}}
+  {{- $parts := slice -}}
+  {{- range slice 480 768 1080 1440 -}}
+    {{- if le . $wInt -}}
+      {{- $r := $res.Resize (printf "%dx" .) -}}
+      {{- $parts = $parts | append (printf "%s %dw" $r.RelPermalink .) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $parts = $parts | append (printf "%s %dw" $res.RelPermalink $wInt) -}}
+  {{- $srcset = delimit $parts ", " -}}
+{{- end -}}
+{{- $ratio := "" -}}
+{{- if and $w $h -}}{{ $ratio = printf "%s / %s" $w $h }}{{ end -}}
+<figure class="bleed bleed-block d7-media-figure{{ with $class }} {{ . }}{{ end }}">
+  <div class="media-box media-figure{{ if not $ratio }} media-figure--auto{{ end }}"{{ with $ratio }} style="{{ printf "aspect-ratio: %s;" . | safeCSS }}"{{ end }}>
+    <img src="{{ $url }}" alt="{{ $alt }}"{{ with $w }} width="{{ . }}"{{ end }}{{ with $h }} height="{{ . }}"{{ end }}{{ with $srcset }} srcset="{{ . }}" sizes="(max-width: 768px) 100vw, min(88vw, 1280px)"{{ end }} loading="lazy" decoding="async">
+  </div>
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

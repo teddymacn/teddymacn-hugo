@@ -1,0 +1,28 @@
+{{- /* D7 sandboxed interactive HTML embed. Usage: {{< embed src="/embeds/demo.html" title="Demo title" caption="..." height="420" >}} */ -}}
+{{- $src := .Get "src" -}}
+{{- $title := .Get "title" -}}
+{{- $caption := .Get "caption" -}}
+{{- $height := .Get "height" | default "420" -}}
+{{- $openLabel := .Get "openLabel" | default "Open embed" -}}
+{{- if not $src -}}{{ errorf "embed shortcode requires src: %s" .Position }}{{ end -}}
+{{- if not $title -}}{{ errorf "embed shortcode requires a non-empty title: %s" .Position }}{{ end -}}
+{{- $resolved := partial "d7/resolve-media.html" (dict "page" .Page "src" $src) -}}
+{{- $url := $resolved.url -}}
+{{- $display := replaceRE `^https?://` "" $url -}}
+<figure class="bleed bleed-block d7-embed-figure">
+  <div class="demo-frame">
+    <div class="demo-bar">
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-url">{{ $display }}</span>
+      <a class="demo-open" href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $openLabel }} <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="embed-body">
+      <iframe class="d7-embed-frame" src="{{ $url }}" title="{{ $title }}" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" style="{{ printf "--embed-height: %vpx;" $height | safeCSS }}"></iframe>
+    </div>
+  </div>
+  {{- with $caption }}
+  <figcaption>{{ . | markdownify }}</figcaption>
+  {{- end }}
+</figure>

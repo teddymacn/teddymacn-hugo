@@ -1,0 +1,7 @@
+{{- $page := . -}}
+{{- $summary := $page.Params.summary | default $page.Description -}}
+{{- if not $summary -}}
+  {{- $summary = $page.Summary | plainify | htmlUnescape -}}
+{{- end -}}
+{{- $summary = $summary | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace -}}
+{{- return $summary -}}

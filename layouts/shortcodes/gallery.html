@@ -1,0 +1,7 @@
+{{- /* D7 full-width gallery grid. Put gallery-item shortcodes in the inner content. */ -}}
+{{- if not (trim .Inner " \n\r\t") -}}{{ errorf "gallery shortcode requires gallery-item children: %s" .Position }}{{ end -}}
+<div class="bleed bleed-block d7-gallery">
+  <div class="strip-grid">
+    {{- .Inner -}}
+  </div>
+</div>

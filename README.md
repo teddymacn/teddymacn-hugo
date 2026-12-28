@@ -8,6 +8,13 @@ This site is powered by [hugo](https://gohugo.io/), any changes auto-publish to 
 # create a new blog
 hugo new content blogs/new-blog.md
 
-# run hugo server
+# run hugo server (Hugo 0.156.0)
 hugo server
+
+# production build (matches the GitHub Pages workflow)
+hugo --gc -b https://teddyma.cn/
 ```
+
+### Authoring posts
+
+See [docs/authoring.md](docs/authoring.md) for the D7 stream formats (`text`, `image`, `video`, `interactive`), frontmatter fields, page-bundle vs `static/` media, and the `image`, `gallery`, `video`, and sandboxed `embed` shortcodes.

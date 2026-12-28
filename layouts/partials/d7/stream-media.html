@@ -1,0 +1,28 @@
+{{- /* Build the inline stream preview for a post from the first media element in its rendered content. */ -}}
+{{- $page := .page -}}
+{{- $format := .format -}}
+{{- $html := "" -}}
+{{- $content := "" -}}
+{{- if or (eq $format "image") (eq $format "video") (eq $format "interactive") -}}
+  {{- $content = $page.Content -}}
+{{- end -}}
+{{- if eq $format "image" -}}
+  {{- with index (findRE `<img\b[^>]*>` $content 1) 0 -}}
+    {{- $html = printf `<div class="media-box media-image stream-image">%s</div>` . -}}
+  {{- end -}}
+{{- else if eq $format "video" -}}
+  {{- with index (findRE `(?s)<video\b.*?</video>` $content 1) 0 -}}
+    {{- $html = printf `<div class="media-box media-video stream-video">%s</div>` . -}}
+  {{- end -}}
+{{- else if eq $format "interactive" -}}
+  {{- with index (findRE `(?s)<iframe\b.*?</iframe>` $content 1) 0 -}}
+    {{- $iframe := . -}}
+    {{- $src := "" -}}
+    {{- with index (findRE `src="[^"]*"` $iframe 1) 0 -}}
+      {{- $src = replaceRE `^src="|"$` "" . -}}
+    {{- end -}}
+    {{- $display := replaceRE `^https?://` "" $src -}}
+    {{- $html = printf `<div class="mini-demo"><div class="mini-demo-bar"><span class="mini-dot" aria-hidden="true"></span><span class="mini-dot" aria-hidden="true"></span><span class="mini-dot" aria-hidden="true"></span><span class="mini-url">%s</span><a class="mini-open" href="%s" target="_blank" rel="noopener noreferrer">Open embed <span aria-hidden="true">↗</span></a></div><div class="mini-demo-body mini-demo-body--embed">%s</div></div>` $display $src $iframe -}}
+  {{- end -}}
+{{- end -}}
+{{- return $html -}}
