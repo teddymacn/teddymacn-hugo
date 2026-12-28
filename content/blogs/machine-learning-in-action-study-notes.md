@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "Teddy's Machine Learning in Action Study Notes"
 date: "2018-08-09"
 #description: ""

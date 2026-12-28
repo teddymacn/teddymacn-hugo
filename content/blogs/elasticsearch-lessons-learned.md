@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "Elasticsearch Mantanence Lessons Learned Today"
 date: "2016-06-17"
 #description: ""

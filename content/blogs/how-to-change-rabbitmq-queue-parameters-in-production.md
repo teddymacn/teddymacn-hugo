@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "How to Change RabbitMQ Queue Parameters in Production?"
 date: "2016-01-19"
 #description: ""

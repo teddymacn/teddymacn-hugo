@@ -1,5 +1,6 @@
 ---
 author: Teddy
+archived: true
 title: "eBook - Learn Cassandra"
 date: "2014-06-16"
 #description: ""

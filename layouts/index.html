@@ -54,9 +54,9 @@
     </section>
 
     {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+    {{- $posts = partial "active-posts.html" $posts }}
     {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
-    {{- $posts = $posts.ByDate.Reverse | first 5 }}
-    {{- with $posts }}
+    {{- $recent := $posts.ByDate.Reverse | first 5 }}
     <section class="home-section home-writing" aria-labelledby="recent-writing-title">
         <header class="home-section-head">
             <h2 class="home-section-title" id="recent-writing-title">Recent writing</h2>
@@ -68,6 +68,7 @@
                 </svg>
             </a>
         </header>
+        {{- with $recent }}
         <ol class="home-post-list">
             {{- range . }}
             {{- $summary := .Params.summary | default (.Summary | plainify | htmlUnescape) }}
@@ -89,11 +90,19 @@
             </li>
             {{- end }}
         </ol>
+        {{- else }}
+        <p class="home-empty">No active posts yet. Visit the <a href="{{ "archives/" | relURL }}">Archives</a> for earlier writing.</p>
+        {{- end }}
     </section>
-    {{- end }}
 
-    {{- with site.Taxonomies.tags }}
-    {{- $tags := .ByCount }}
+    {{- $activeTags := slice }}
+    {{- range site.Taxonomies.tags.ByCount }}
+    {{- $activeTagPages := partial "active-posts.html" .Pages }}
+    {{- if gt (len $activeTagPages) 0 }}
+    {{- $activeTags = $activeTags | append (dict "Page" .Page "Count" (len $activeTagPages)) }}
+    {{- end }}
+    {{- end }}
+    {{- with $activeTags }}
     <section class="home-section home-topics" aria-labelledby="topics-title">
         <header class="home-section-head">
             <h2 class="home-section-title" id="topics-title">Topics</h2>
@@ -106,7 +115,7 @@
             </a>
         </header>
         <ul class="home-topic-list">
-            {{- range $tags }}
+            {{- range . }}
             {{- $count := .Count }}
             {{- with .Page }}
             <li>
