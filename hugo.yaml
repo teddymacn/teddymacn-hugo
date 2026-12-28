@@ -38,7 +38,7 @@ menu:
 params:
   env: production
   title: Teddy in the Loop
-  description: "My ideas. Built with AI."
+  description: "Human ideas. Built with AI."
   keywords: [teddyma, Blog]
   author: Teddy
   DateFormat: "January 2, 2006"
@@ -68,7 +68,7 @@ params:
   profileMode:
     enabled: true
     title: "Teddy Ma"
-    subtitle: "My ideas. Built with AI."
+    subtitle: "Human ideas. Built with AI."
     imageUrl: "https://avatars.githubusercontent.com/u/16752428?v=4"
     imageWidth: 120
     imageHeight: 120
