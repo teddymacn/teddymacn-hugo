@@ -1,0 +1,61 @@
+{{- /* D7 semantic data table with proportional horizontal indicators. Scoped CSS: assets/css/extended/data-tables.css.
+   Usage:
+   {{< data-table >}}
+   caption: "Time breakdown"
+   labelHeading: "Activity"
+   valueHeading: "Time"
+   max: 54
+   note: "Optional scale note."
+   rows:
+     - label: "Tool execution"
+       value: "~47 min"
+       bar: 47
+       tone: "teal"        # teal | ochre | terracotta | neutral
+     - label: "Overhead"
+       value: "<1 min"
+       bar: 0.75
+       tone: "terracotta"
+       cap: true           # striped, capped indicator
+   {{< /data-table >}}
+   No raw HTML, JS, or external assets. */ -}}
+{{- $data := .Inner | transform.Unmarshal -}}
+{{- if not $data -}}{{ errorf "data-table shortcode requires YAML inner content: %s" .Position }}{{ end -}}
+{{- $caption := $data.caption | default "" -}}
+{{- $labelHeading := $data.labelHeading | default "Item" -}}
+{{- $valueHeading := $data.valueHeading | default "Value" -}}
+{{- $note := $data.note | default "" -}}
+{{- $max := float ($data.max | default 1) -}}
+{{- $rows := $data.rows | default slice -}}
+<div class="d7-dt d7-dt--bars">
+  <table class="d7-dt__table">
+    {{- with $caption }}
+    <caption>{{ . }}</caption>
+    {{- end }}
+    <thead>
+      <tr>
+        <th scope="col">{{ $labelHeading }}</th>
+        <th scope="col">{{ $valueHeading }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{- range $rows }}
+      {{- $tone := .tone | default "teal" -}}
+      {{- if not (in (slice "teal" "ochre" "terracotta" "neutral") $tone) }}{{ $tone = "teal" }}{{ end -}}
+      {{- $bar := float (.bar | default 0) -}}
+      {{- $pct := math.Min 100 (div (mul $bar 100) $max) -}}
+      <tr>
+        <th scope="row">{{ .label }}</th>
+        <td class="d7-dt__cell" data-label="{{ $valueHeading }}">
+          <span class="d7-dt__value">{{ .value }}</span>
+          <span class="d7-dt__track" aria-hidden="true">
+            <span class="d7-dt__fill d7-dt__fill--{{ $tone }}{{ if .cap }} d7-dt__fill--cap{{ end }}" style="{{ printf "width: %.2f%%" $pct | safeCSS }}"></span>
+          </span>
+        </td>
+      </tr>
+      {{- end }}
+    </tbody>
+  </table>
+  {{- with $note }}
+  <p class="d7-dt__note">{{ . }}</p>
+  {{- end }}
+</div>

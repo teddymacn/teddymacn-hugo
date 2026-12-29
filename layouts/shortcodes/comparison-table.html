@@ -1,0 +1,74 @@
+{{- /* D7 semantic before/after comparison table with paired bars on one common scale. Scoped CSS: assets/css/extended/data-tables.css.
+   Usage:
+   {{< comparison-table >}}
+   caption: "Task durations before and after"
+   labelHeading: "Task"
+   beforeHeading: "Before"
+   afterHeading: "After"
+   max: 140
+   note: "Optional scale note."
+   rows:
+     - label: "Read-only audit"
+       before: "60.1s"
+       after: "90.8s"
+       beforeBar: 60.1
+       afterBar: 90.8
+       trend: "slower"       # faster | slower | unchanged (or other short text)
+   {{< /comparison-table >}}
+   No raw HTML, JS, or external assets. */ -}}
+{{- $data := .Inner | transform.Unmarshal -}}
+{{- if not $data -}}{{ errorf "comparison-table shortcode requires YAML inner content: %s" .Position }}{{ end -}}
+{{- $caption := $data.caption | default "" -}}
+{{- $labelHeading := $data.labelHeading | default "Task" -}}
+{{- $beforeHeading := $data.beforeHeading | default "Before" -}}
+{{- $afterHeading := $data.afterHeading | default "After" -}}
+{{- $note := $data.note | default "" -}}
+{{- $max := float ($data.max | default 1) -}}
+{{- $rows := $data.rows | default slice -}}
+<div class="d7-dt d7-dt--compare">
+  <table class="d7-dt__table">
+    {{- with $caption }}
+    <caption>{{ . }}</caption>
+    {{- end }}
+    <thead>
+      <tr>
+        <th scope="col">{{ $labelHeading }}</th>
+        <th scope="col">{{ $beforeHeading }}</th>
+        <th scope="col">{{ $afterHeading }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{- range $rows }}
+      {{- $trend := .trend | default "" -}}
+      {{- $trendKey := $trend | lower | replaceRE `[^a-z]+` "-" -}}
+      {{- $afterTone := "neutral" -}}
+      {{- if eq $trendKey "faster" }}{{ $afterTone = "teal" }}{{ else if eq $trendKey "unchanged" }}{{ $afterTone = "ochre" }}{{ else if $trend }}{{ $afterTone = "terracotta" }}{{ end -}}
+      {{- $beforeBar := float (.beforeBar | default 0) -}}
+      {{- $afterBar := float (.afterBar | default 0) -}}
+      {{- $beforePct := math.Min 100 (div (mul $beforeBar 100) $max) -}}
+      {{- $afterPct := math.Min 100 (div (mul $afterBar 100) $max) -}}
+      <tr>
+        <th scope="row">{{ .label }}</th>
+        <td class="d7-dt__cell" data-label="{{ $beforeHeading }}">
+          <span class="d7-dt__value">{{ .before }}</span>
+          <span class="d7-dt__track" aria-hidden="true">
+            <span class="d7-dt__fill d7-dt__fill--neutral" style="{{ printf "width: %.2f%%" $beforePct | safeCSS }}"></span>
+          </span>
+        </td>
+        <td class="d7-dt__cell" data-label="{{ $afterHeading }}">
+          <span class="d7-dt__value">{{ .after }}</span>
+          <span class="d7-dt__track" aria-hidden="true">
+            <span class="d7-dt__fill d7-dt__fill--{{ $afterTone }}" style="{{ printf "width: %.2f%%" $afterPct | safeCSS }}"></span>
+          </span>
+          {{- with $trend }}
+          <span class="d7-dt__trend d7-dt__trend--{{ $trendKey }}">{{ . }}</span>
+          {{- end }}
+        </td>
+      </tr>
+      {{- end }}
+    </tbody>
+  </table>
+  {{- with $note }}
+  <p class="d7-dt__note">{{ . }}</p>
+  {{- end }}
+</div>
