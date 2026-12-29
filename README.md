@@ -18,3 +18,5 @@ hugo --gc -b https://teddyma.cn/
 ### Authoring posts
 
 See [docs/authoring.md](docs/authoring.md) for the D7 stream formats (`text`, `image`, `video`, `interactive`), frontmatter fields, page-bundle vs `static/` media, and the `image`, `gallery`, `video`, and sandboxed `embed` shortcodes.
+
+See [docs/orca-workflow.md](docs/orca-workflow.md) for the tiered `smoke`/`full` visual QA harness (`tools/qa/visual-qa.mjs`) and the Orca worker handoff/follow-up conventions.

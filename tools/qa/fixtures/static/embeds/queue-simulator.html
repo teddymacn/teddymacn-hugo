@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue simulator demo</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px; background: #ffffff; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.02em; }
+  p { margin: 0 0 12px; color: #545450; font-size: 13px; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 14px; align-items: start; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { padding: 7px 12px; border: 1px solid #111111; border-radius: 2px; background: #111111; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  button.ghost { background: #ffffff; color: #111111; border-color: #d6d6d1; }
+  button:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+  label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #545450; }
+  input[type="number"] { width: 56px; padding: 5px 6px; border: 1px solid #d6d6d1; border-radius: 2px; font: inherit; color: #111111; background: #ffffff; }
+  .panel { border: 1px solid #d6d6d1; border-radius: 2px; background: #f5f5f2; padding: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.7; color: #545450; }
+  .panel b { color: #111111; }
+  .queue { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; min-height: 22px; }
+  .item { padding: 2px 7px; border: 1px solid #111111; background: #111111; color: #ffffff; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  @media (max-width: 520px) {
+    body { padding: 14px; }
+    h2 { font-size: 15px; }
+    p { margin-bottom: 8px; font-size: 12.5px; }
+    .wrap { grid-template-columns: 1fr; gap: 10px; }
+    .controls { gap: 6px; }
+    button { padding: 6px 10px; font-size: 12px; }
+    .panel { padding: 10px; font-size: 11.5px; line-height: 1.6; }
+  }
+</style>
+</head>
+<body>
+  <h2>Queue simulator</h2>
+  <p>Enqueue a message, change workers, or drain the queue. This demo runs inside a sandboxed iframe.</p>
+  <div class="wrap">
+    <div>
+      <div class="controls">
+        <button id="enqueue" type="button">Enqueue</button>
+        <button id="drain" type="button" class="ghost">Drain</button>
+        <button id="reset" type="button" class="ghost">Reset</button>
+        <label for="workers">workers <input id="workers" type="number" min="1" max="8" value="2"></label>
+      </div>
+      <div class="queue" id="queue" aria-label="Queued messages"></div>
+    </div>
+    <div class="panel" aria-live="polite">
+      <div><b>queue:</b> <span id="qcount" data-testid="queue-count">0</span> items</div>
+      <div><b>workers:</b> <span id="wcount" data-testid="worker-count">2</span></div>
+      <div><b>processed:</b> <span id="pcount" data-testid="processed-count">0</span></div>
+      <div><b>state:</b> <span id="state" data-testid="state">idle</span></div>
+    </div>
+  </div>
+<script>
+(function () {
+  var queue = [];
+  var processed = 0;
+  var nextId = 1;
+  var workers = 2;
+  var qEl = document.getElementById('queue');
+  var qCount = document.getElementById('qcount');
+  var wCount = document.getElementById('wcount');
+  var pCount = document.getElementById('pcount');
+  var state = document.getElementById('state');
+  var workersInput = document.getElementById('workers');
+  function render() {
+    qEl.innerHTML = '';
+    queue.forEach(function (id) {
+      var s = document.createElement('span');
+      s.className = 'item';
+      s.textContent = 'msg-' + id;
+      qEl.appendChild(s);
+    });
+    qCount.textContent = String(queue.length);
+    wCount.textContent = String(workers);
+    pCount.textContent = String(processed);
+    state.textContent = queue.length ? 'running' : 'idle';
+  }
+  document.getElementById('enqueue').addEventListener('click', function () {
+    queue.push(nextId++);
+    render();
+  });
+  document.getElementById('drain').addEventListener('click', function () {
+    var n = Math.min(queue.length, workers);
+    for (var i = 0; i < n; i++) {
+      queue.shift();
+      processed++;
+    }
+    render();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    queue = []; processed = 0; nextId = 1; workers = parseInt(workersInput.value, 10) || 2;
+    render();
+  });
+  workersInput.addEventListener('input', function () {
+    workers = Math.max(1, Math.min(8, parseInt(workersInput.value, 10) || 1));
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
