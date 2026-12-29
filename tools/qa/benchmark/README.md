@@ -27,3 +27,20 @@ node tools/qa/benchmark/analyze-worker.mjs --dispatch <ctx_id> --out <metrics.js
 ```
 
 Compare the two conditions on wall time, browser-heavy Task B wall time, model/tool share, tool calls/timeouts/retries, and **identical final full-gate results** (Task C: 32 screenshots, 102 measurements, errors `[]`). Success criterion: identical final pass results, no added failures/retries, and ≥25–30% lower browser-heavy wall time.
+
+## Measured result (2026-12-29, fixed baseline `a45a824`)
+
+Sequential runs on the same machine, DeepSeek V4.1 Flash 1214 / Nexus, isolated `qa-bench-before` (legacy) and `qa-bench-after` (tiered) worktrees; 2 runs per task per condition, no merge/deploy.
+
+| Task | Before wall (runs) | After wall (runs) | Median change |
+|---|---:|---:|---:|
+| A — read-only audit (model-bound control) | 107.3s, 13.0s | 76.0s, 105.6s | noise; 97–99% model time, no browser/tool component |
+| B — CSS edit + build + 4-view check (browser-heavy iteration) | 131.8s, 129.9s | 15.4s, 15.0s | **−88.4%** (130.8s → 15.2s) |
+| C — full visual gate once | 129.4s, 134.1s | 132.1s, 134.7s | +1.2% (131.8s → 133.4s; within noise) |
+
+- **Browser-heavy B+C mean wall:** 131.3s → 74.3s (**−43.4%**), meeting the ≥25–30% target.
+- **All-task mean wall:** 107.6s → 79.8s (−25.8%; Task A is noisy and model-bound).
+- **Final coverage identical:** Task C before/after both `32` screenshots, `102` measurements, overflow `0`, max deltas `0 / 0.01 / 0 / 0.01 / 0.01`, errors `[]`; accessibility, parity, measurement arrays and screenshot names identical.
+- **No added failures/retries:** every worker succeeded; timeouts `0`, retries `0` in both conditions.
+- **Model retained:** every worker configured `nexus-fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214`; no global Orca setting or router change.
+- **Raw artifacts:** archived outside the repo under `qa-bench/out/<condition>-<task>-run<k>/` (`metrics.json`, `qa-out/`).
