@@ -61,67 +61,20 @@ Do not add mockup or sample assets to production; only real post media belongs i
 
 Put the self-contained demo HTML file in `static/embeds/` (or in a page bundle and reference it relatively). It can include its own CSS and JavaScript; it cannot navigate the parent page, open popups, or share the site origin because of the sandbox.
 
-**Semantic data tables** (prefer these for tabular quantitative content instead of ASCII/fenced tables; YAML inner content, scoped CSS in `assets/css/extended/data-tables.css`; no raw HTML, JS or CDN). `data-table` renders proportional horizontal indicators for one value per row:
+## Rendering skills
 
-```md
-{{< data-table >}}
-caption: "Time breakdown for the editorial redesign task"
-labelHeading: "Activity"
-valueHeading: "Time"
-max: 54
-note: "Bars share one scale; the overhead bar is capped and shown as <1 min."
-rows:
-  - label: "Tool execution"
-    value: "~47 min"
-    bar: 47
-    tone: "teal"          # teal | ochre | terracotta | neutral
-  - label: "Worker startup and other overhead"
-    value: "<1 min"
-    bar: 0.75
-    tone: "terracotta"
-    cap: true             # striped, capped indicator for approximate bounds
-{{< /data-table >}}
-```
+Table, diagram and code rendering rules live in repo-level Agent Skills under `.agents/skills/`. Load the relevant `SKILL.md` before changing that rendering; if your harness does not auto-discover project skills, open the path directly (the trigger index is in root `AGENTS.md`). Orca discovers repo `.agents/skills/` skill roots, and OpenCode's project compatibility loader reads `.agents/skills`; skills are standard `SKILL.md` folders with `name` and `description` frontmatter.
 
-`comparison-table` renders Before/After columns with paired bars on one common scale (`max`) and a text status label per row:
+- **Data tables**: [`.agents/skills/blog-data-tables/SKILL.md`](../.agents/skills/blog-data-tables/SKILL.md) — semantic `data-table` and `comparison-table` YAML shortcodes, table accessibility and common-scale/status-label rules, the D7 palette, 320–390px fit, and scoped CSS in `assets/css/extended/data-tables.css`. Prefer these for tabular quantitative content instead of ASCII/fenced tables; no raw HTML, JS or CDN.
+- **Architecture/process diagrams**: [`.agents/skills/blog-diagrams/SKILL.md`](../.agents/skills/blog-diagrams/SKILL.md) — local scoped semantic HTML/CSS shortcodes (or equivalent accessible local vector), clear connectors/trust boundaries, desktop horizontal flow / stacked mobile, light/dark tokens, and no JS/CDN/external assets. The existing `architecture-diagram` is specific to the first post and must not be reused with different or false content; author a new scoped shortcode and CSS for another architecture.
+- **Code blocks and inline code**: [`.agents/skills/blog-code/SKILL.md`](../.agents/skills/blog-code/SKILL.md) — fenced Markdown code, Chroma highlighting and copy-button behavior/caveats, language tags, inline code, light/dark readability, 320px overflow, and secret/raw-HTML safety.
 
-```md
-{{< comparison-table >}}
-caption: "Benchmark task durations before and after the workflow changes"
-labelHeading: "Task"
-beforeHeading: "Before"
-afterHeading: "After"
-max: 140
-note: "All bars share one 0–140 s scale."
-rows:
-  - label: "CSS change and QA"
-    before: "130.8s"
-    after: "15.2s"
-    beforeBar: 130.8
-    afterBar: 15.2
-    trend: "faster"       # faster | slower | unchanged (or another short status label)
-{{< /comparison-table >}}
-```
+Raw HTML in Markdown is **not** enabled (`markup.goldmark.renderer.unsafe` stays off). Use the shortcodes above for media and embeds and the rendering skills for tables, diagrams and code; ordinary Markdown images (`![alt](src)`), links, lists, blockquotes, tables, and fenced code blocks keep working. Do not add external CDN/scripts or unnecessary dependencies.
 
-Table rules:
+## Licensing and attribution
 
-- Use native semantic `<table>` output with a `<caption>`, `scope="col"`/`scope="row"` headings, and exact numeric values as text; decorative bars are `aria-hidden`. Meaning must not depend on colour alone (pair colour with text labels such as `faster`/`slower` and exact figures).
-- Use one common scale (`max`) for comparison bars and never imply a regression was faster (for example, the full visual gate in the second post is labelled `slightly slower`). Do not use misleading chart encodings; keep exact figures and status text visible.
-- Keep the D7 warm teal/ochre/terracotta palette with light/dark contrast. Tables must fit desktop and 320–390px mobile widths without horizontal scrolling or clipping. If a new table needs different semantics, add a scoped shortcode/CSS rather than enabling global raw HTML.
-
-**Architecture/process diagrams** (local, scoped semantic HTML/CSS shortcode or equivalent accessible local vector; no JS, CDN or external assets). The first post's diagram lives in `layouts/shortcodes/architecture-diagram.html` (CSS: `assets/css/extended/architecture-diagram.css`) and is used as:
-
-```md
-{{< architecture-diagram >}}
-```
-
-Diagram rules:
-
-- Show clear connectors/arrows and trust boundaries with visible text labels and semantic groups; use a horizontal flow on desktop and a vertically stacked flow on mobile, with no horizontal page overflow at 320–390px or desktop.
-- `architecture-diagram` is specific to the first post's content (Me → ChatGPT Dot/Slack → Orca bot/coding workers, Fireworks AI cloud inference, owner-approved GitHub PR → GitHub Pages → teddyma.cn). Do not reuse it as a generic template with different or false content; author a new scoped shortcode and CSS for a different architecture.
-- Keep diagram CSS scoped under its root class, flip tokens for light/dark themes, and avoid global unsafe raw HTML, external CDN/scripts, or unnecessary dependencies.
-
-Raw HTML in Markdown is **not** enabled (`markup.goldmark.renderer.unsafe` stays off). Use the shortcodes above for media, embeds, data tables and diagrams; ordinary Markdown images (`![alt](src)`), links, lists, blockquotes, tables, and fenced code blocks keep working. Fenced code blocks render as full-width bleed blocks that scroll horizontally inside the block. Do not add external CDN/scripts or unnecessary dependencies.
+- Keep the repository dual license in [`LICENSE`](../LICENSE): MIT for code and CC-BY-ND-NC 4.0 for blog posts and other texts.
+- Keep the site footer attribution intact on every page: the CC-BY-ND-NC 4.0 link, Hugo, PaperMod, and 沪ICP备19038610号 (plus the existing copyright/title). Do not remove or hide these to restyle a page.
 
 ## Preview, QA and approval
 
