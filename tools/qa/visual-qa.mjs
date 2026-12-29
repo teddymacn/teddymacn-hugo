@@ -1042,7 +1042,7 @@ if (results.behavior.fixtureLists.search.indexCount !== 4) errors.push('fixture 
 if (results.behavior.fixtureLists.archives.count !== PROD_INFO.archived.length + 4) errors.push('fixture archives count ' + results.behavior.fixtureLists.archives.count);
 
 console.log(' 3i parity');
-// 3i. Production parity checks in-browser (archives has 9, lists/search empty, posts reachable, no sample content)
+// 3i. Production parity checks in-browser (archives lists all published posts = archived + active; blogs/tags/search reflect active posts; posts reachable; no sample content)
 await navigate(PROD + '/archives/');
 results.parity.prodArchives = await evaluate(`({ count: document.querySelectorAll('.archive-entry').length, titles: [...document.querySelectorAll('.archive-entry-title')].map(e => e.textContent.replace('Archived', '').trim()), links: [...document.querySelectorAll('.archive-entry .entry-link')].map(a => a.getAttribute('href')) })`);
 await navigate(PROD + '/blogs/');
@@ -1070,7 +1070,8 @@ if (PROD_INFO.activeSlugs.length) {
 results.parity.prodSampleScan = await evaluate(`(async () => { const html = document.documentElement.innerHTML; return { hasMockupOnly: /mockup only/i.test(html), hasFixture: /fixture/i.test(html), hasSamplePost: /sample (video|image|interactive|multimedia)/i.test(html) }; })()`);
 
 const activeCount = PROD_INFO.activeSlugs.length;
-if (results.parity.prodArchives.count !== PROD_INFO.archived.length) errors.push('prod archives count ' + results.parity.prodArchives.count);
+const expectedProdArchives = PROD_INFO.archived.length + activeCount;
+if (results.parity.prodArchives.count !== expectedProdArchives) errors.push(`prod archives count ${results.parity.prodArchives.count} expected ${expectedProdArchives}`);
 if (activeCount === 0) {
   if (!results.parity.prodBlogs.empty || results.parity.prodBlogs.entries !== 0) errors.push('prod blogs not empty');
   if (!results.parity.prodTags.empty || results.parity.prodTags.terms !== 0) errors.push('prod tags not empty');
