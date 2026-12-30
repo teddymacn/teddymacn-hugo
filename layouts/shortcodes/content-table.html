@@ -1,0 +1,43 @@
+{{- /* D7 semantic multi-column content table for qualitative cells (no bar encoding).
+   Scoped CSS: assets/css/extended/content-table.css.
+   Usage:
+   {{< content-table >}}
+   caption: "Optional caption"
+   columns: ["Artifact", "What it is for", "Where it lives", "Who owns it"]
+   rows:
+     - ["Agent instructions / system prompt", "Role, mission, behavioural boundaries", "...", "..."]
+   {{< /content-table >}}
+   Cells accept inline Markdown such as `code` paths. No raw HTML, JS, or external assets. */ -}}
+{{- $data := .Inner | transform.Unmarshal -}}
+{{- if not $data -}}{{ errorf "content-table shortcode requires YAML inner content: %s" .Position }}{{ end -}}
+{{- $caption := $data.caption | default "" -}}
+{{- $columns := $data.columns | default slice -}}
+{{- $rows := $data.rows | default slice -}}
+{{- if not $columns -}}{{ errorf "content-table shortcode requires columns: %s" .Position }}{{ end -}}
+<div class="d7-ctbl d7-ctbl--cols-{{ len $columns }}">
+  <table class="d7-ctbl__table">
+    {{- with $caption }}
+    <caption>{{ . }}</caption>
+    {{- end }}
+    <thead>
+      <tr>
+        {{- range $columns }}
+        <th scope="col">{{ . | markdownify }}</th>
+        {{- end }}
+      </tr>
+    </thead>
+    <tbody>
+      {{- range $rows }}
+      <tr>
+        {{- range $i, $cell := . }}
+          {{- if eq $i 0 }}
+        <th scope="row">{{ $cell | markdownify }}</th>
+          {{- else }}
+        <td data-label="{{ index $columns $i }}">{{ $cell | markdownify }}</td>
+          {{- end }}
+        {{- end }}
+      </tr>
+      {{- end }}
+    </tbody>
+  </table>
+</div>

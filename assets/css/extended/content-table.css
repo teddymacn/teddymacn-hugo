@@ -1,0 +1,207 @@
+/* D7 multi-column content table (shortcode: layouts/shortcodes/content-table.html).
+   Every selector is scoped under .d7-ctbl so it cannot affect other tables or pages.
+   Warm neutral D7 palette with light/dark tokens. Native semantic table:
+   caption, scope="col"/scope="row", exact cell text. Stacks into labeled cards on mobile. */
+
+.d7-ctbl {
+    /* Light theme */
+    --ctbl-head: #f5f5f2;
+    --ctbl-rowhead: #fbfbf9;
+    --ctbl-accent: #235b69;
+
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 1.8em;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--bg);
+    overflow: hidden;
+}
+
+:root[data-theme="dark"] .d7-ctbl {
+    --ctbl-head: #1a1b1e;
+    --ctbl-rowhead: #17181b;
+    --ctbl-accent: #8fc7d5;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] .d7-ctbl {
+        --ctbl-head: #1a1b1e;
+        --ctbl-rowhead: #17181b;
+        --ctbl-accent: #8fc7d5;
+    }
+}
+
+.d7-ctbl *,
+.d7-ctbl *::before,
+.d7-ctbl *::after {
+    box-sizing: border-box;
+}
+
+/* Override the generic article table rules (which scroll) with a fixed, wrapping table. */
+.d7-article .article-body .d7-ctbl__table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    overflow: visible;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: normal;
+}
+
+.d7-article .article-body .d7-ctbl__table caption {
+    caption-side: top;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--ctbl-head);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.d7-article .article-body .d7-ctbl__table thead th {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: 0.09em;
+    line-height: 1.5;
+    text-align: left;
+    text-transform: uppercase;
+    vertical-align: bottom;
+}
+
+.d7-article .article-body .d7-ctbl__table tbody th,
+.d7-article .article-body .d7-ctbl__table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    font-size: 12.5px;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: break-word;
+}
+
+.d7-article .article-body .d7-ctbl__table tbody tr:last-child th,
+.d7-article .article-body .d7-ctbl__table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.d7-article .article-body .d7-ctbl__table tbody th {
+    background: var(--ctbl-rowhead);
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+}
+
+.d7-ctbl__table code {
+    overflow-wrap: anywhere;
+}
+
+.d7-ctbl--cols-2 .d7-ctbl__table th:first-child {
+    width: 48%;
+}
+
+.d7-ctbl--cols-4 .d7-ctbl__table th:nth-child(1) {
+    width: 21%;
+}
+
+.d7-ctbl--cols-4 .d7-ctbl__table th:nth-child(2) {
+    width: 25%;
+}
+
+.d7-ctbl--cols-4 .d7-ctbl__table th:nth-child(3) {
+    width: 30%;
+}
+
+.d7-ctbl--cols-4 .d7-ctbl__table th:nth-child(4) {
+    width: 24%;
+}
+
+@media (max-width: 560px) {
+    .d7-article .article-body .d7-ctbl__table {
+        display: block;
+    }
+
+    .d7-article .article-body .d7-ctbl__table caption {
+        display: block;
+        padding: 9px 12px;
+        font-size: 12.5px;
+    }
+
+    /* Keep column headings available to assistive tech while rows become labeled cards. */
+    .d7-article .article-body .d7-ctbl__table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .d7-article .article-body .d7-ctbl__table tbody,
+    .d7-article .article-body .d7-ctbl__table tbody tr,
+    .d7-article .article-body .d7-ctbl__table tbody th,
+    .d7-article .article-body .d7-ctbl__table tbody td {
+        display: block;
+        width: 100%;
+    }
+
+    .d7-article .article-body .d7-ctbl__table tbody tr {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--rule);
+    }
+
+    .d7-article .article-body .d7-ctbl__table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .d7-article .article-body .d7-ctbl__table tbody th {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 13.5px;
+    }
+
+    .d7-article .article-body .d7-ctbl__table tbody td {
+        margin-top: 7px;
+        padding: 7px 0 0;
+        border: 0;
+        border-top: 1px dashed var(--rule);
+        font-size: 12.5px;
+    }
+
+    .d7-article .article-body .d7-ctbl__table tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.07em;
+        line-height: 1.4;
+        text-transform: uppercase;
+    }
+}
+
+@media (max-width: 360px) {
+    .d7-article .article-body .d7-ctbl__table tbody tr {
+        padding: 9px 10px;
+    }
+}
