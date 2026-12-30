@@ -1,0 +1,51 @@
+{{- /* D7 semantic multi-column cost comparison table. Scoped CSS: assets/css/extended/cost-comparison-table.css.
+   Usage:
+   {{< cost-comparison-table >}}
+   caption: "Estimated runtime cost"
+   labelHeading: "Metric"
+   columns:
+     - "5 minutes allocated"
+     - "1 minute allocated"
+   note: "Optional scale note."
+   rows:
+     - label: "Estimated runtime cost/day"
+       values: ["$41.14", "$8.23"]
+   {{< /cost-comparison-table >}}
+   No raw HTML, JS, or external assets. */ -}}
+{{- $data := .Inner | transform.Unmarshal -}}
+{{- if not $data -}}{{ errorf "cost-comparison-table shortcode requires YAML inner content: %s" .Position }}{{ end -}}
+{{- $caption := $data.caption | default "" -}}
+{{- $labelHeading := $data.labelHeading | default "Metric" -}}
+{{- $columns := $data.columns | default slice -}}
+{{- $note := $data.note | default "" -}}
+{{- $rows := $data.rows | default slice -}}
+<div class="d7-ct">
+  <table class="d7-ct__table">
+    {{- with $caption }}
+    <caption>{{ . }}</caption>
+    {{- end }}
+    <thead>
+      <tr>
+        <th scope="col">{{ $labelHeading }}</th>
+        {{- range $columns }}
+        <th scope="col" class="d7-ct__num">{{ . }}</th>
+        {{- end }}
+      </tr>
+    </thead>
+    <tbody>
+      {{- range $rows }}
+      <tr>
+        <th scope="row">{{ .label }}</th>
+        {{- range $i, $value := .values }}
+        <td class="d7-ct__cell d7-ct__num" data-label="{{ index $columns $i }}">
+          <span class="d7-ct__value">{{ range $j, $part := split (printf "%v" $value) " " }}{{ if $j }} {{ end }}<span class="d7-ct__part">{{ $part }}</span>{{ end }}</span>
+        </td>
+        {{- end }}
+      </tr>
+      {{- end }}
+    </tbody>
+  </table>
+  {{- with $note }}
+  <p class="d7-ct__note">{{ . }}</p>
+  {{- end }}
+</div>

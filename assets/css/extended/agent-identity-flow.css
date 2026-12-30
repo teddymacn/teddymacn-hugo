@@ -1,0 +1,352 @@
+/* D7 agent identity and authorization flow (shortcode: layouts/shortcodes/agent-identity-flow.html).
+   Every selector is scoped under .d7-aif so it cannot affect the rest of the site.
+   Restrained colour coding: identity (warm ochre), gateway/broker (teal),
+   human approval (terracotta), neutral tool, inverted ink terminal system.
+   Labels and borders carry meaning; colour is never the only cue.
+   Mobile-first vertical flow; horizontal flow at >= 1000px. */
+
+.d7-aif-fig {
+    margin-top: 0;
+}
+
+.d7-aif {
+    /* Light theme */
+    --aif-ochre-bg: #f2eedd;
+    --aif-ochre-border: #8a6d24;
+    --aif-ochre-sub: #5c5320;
+    --aif-ochre-label: #6b531a;
+    --aif-teal-bg: #e8f1f4;
+    --aif-teal-border: #2f6b7a;
+    --aif-teal-sub: #2b5663;
+    --aif-teal-label: #235b69;
+    --aif-terra-bg: #f8ebe2;
+    --aif-terra-border: #b05633;
+    --aif-terra-sub: #7e3a1f;
+    --aif-terra-label: #94421f;
+    --aif-neutral-bg: #f5f5f2;
+    --aif-neutral-border: #8f8f88;
+    --aif-neutral-sub: #545450;
+    --aif-neutral-label: #545450;
+
+    max-width: 100%;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--bg);
+    padding: 16px 12px;
+}
+
+:root[data-theme="dark"] .d7-aif {
+    --aif-ochre-bg: #2a271b;
+    --aif-ochre-border: #c9a24a;
+    --aif-ochre-sub: #dcc687;
+    --aif-ochre-label: #d9bd78;
+    --aif-teal-bg: #16272e;
+    --aif-teal-border: #6fb3c4;
+    --aif-teal-sub: #a8d3de;
+    --aif-teal-label: #8fc7d5;
+    --aif-terra-bg: #2f1f17;
+    --aif-terra-border: #d98b6a;
+    --aif-terra-sub: #edb196;
+    --aif-terra-label: #e8a385;
+    --aif-neutral-bg: #1a1b1e;
+    --aif-neutral-border: #6c6d72;
+    --aif-neutral-sub: #aeaea8;
+    --aif-neutral-label: #aeaea8;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] .d7-aif {
+        --aif-ochre-bg: #2a271b;
+        --aif-ochre-border: #c9a24a;
+        --aif-ochre-sub: #dcc687;
+        --aif-ochre-label: #d9bd78;
+        --aif-teal-bg: #16272e;
+        --aif-teal-border: #6fb3c4;
+        --aif-teal-sub: #a8d3de;
+        --aif-teal-label: #8fc7d5;
+        --aif-terra-bg: #2f1f17;
+        --aif-terra-border: #d98b6a;
+        --aif-terra-sub: #edb196;
+        --aif-terra-label: #e8a385;
+        --aif-neutral-bg: #1a1b1e;
+        --aif-neutral-border: #6c6d72;
+        --aif-neutral-sub: #aeaea8;
+        --aif-neutral-label: #aeaea8;
+    }
+}
+
+.d7-aif *,
+.d7-aif *::before,
+.d7-aif *::after {
+    box-sizing: border-box;
+}
+
+/* ---------- Mobile-first vertical flow ---------- */
+.d7-aif__flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.d7-aif__caller,
+.d7-aif__stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+    min-width: 0;
+}
+
+.d7-aif__group {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 10px 10px;
+    border-radius: 6px;
+}
+
+.d7-aif__group-label {
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    padding: 0 6px;
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.d7-aif__group--identity {
+    border: 1px solid var(--aif-ochre-border);
+}
+
+.d7-aif__group--identity .d7-aif__group-label {
+    color: var(--aif-ochre-label);
+}
+
+.d7-aif__group--gateway {
+    border: 1px dashed var(--aif-teal-border);
+}
+
+.d7-aif__group--gateway .d7-aif__group-label {
+    color: var(--aif-teal-label);
+}
+
+/* ---------- Nodes ---------- */
+.d7-aif__node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--aif-neutral-border);
+    border-radius: 5px;
+    background: var(--aif-neutral-bg);
+    color: var(--ink);
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.d7-aif__name {
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+}
+
+.d7-aif__sub {
+    color: var(--aif-neutral-sub);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.35;
+}
+
+.d7-aif__node--human {
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--bg);
+    padding-inline: 16px;
+}
+
+.d7-aif__node--human .d7-aif__sub {
+    color: var(--muted);
+}
+
+.d7-aif__node--agent {
+    border-color: var(--aif-ochre-border);
+    background: var(--aif-ochre-bg);
+}
+
+.d7-aif__node--agent .d7-aif__sub {
+    color: var(--aif-ochre-sub);
+}
+
+.d7-aif__node--llm {
+    border-style: dashed;
+    border-color: var(--aif-neutral-border);
+    background: var(--soft);
+}
+
+.d7-aif__node--llm .d7-aif__sub {
+    color: var(--muted);
+}
+
+.d7-aif__node--gateway,
+.d7-aif__node--broker {
+    border-color: var(--aif-teal-border);
+    background: var(--aif-teal-bg);
+}
+
+.d7-aif__node--gateway .d7-aif__sub,
+.d7-aif__node--broker .d7-aif__sub {
+    color: var(--aif-teal-sub);
+}
+
+.d7-aif__node--approval {
+    border-color: var(--aif-terra-border);
+    background: var(--aif-terra-bg);
+}
+
+.d7-aif__node--approval .d7-aif__sub {
+    color: var(--aif-terra-sub);
+}
+
+.d7-aif__tag {
+    align-self: center;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border: 1px solid var(--aif-terra-border);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--aif-terra-label);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+/* Terminal customer system: inverted ink block. */
+.d7-aif__node--system {
+    border-color: var(--ink);
+    background: var(--ink);
+}
+
+.d7-aif__node--system .d7-aif__name,
+.d7-aif__node--system .d7-aif__sub {
+    color: var(--bg);
+}
+
+/* ---------- Connectors (decorative, aria-hidden) ---------- */
+.d7-aif__link {
+    position: relative;
+    z-index: 1;
+    display: block;
+    justify-self: center;
+    width: 2px;
+    height: 24px;
+    background: var(--muted);
+}
+
+.d7-aif__link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-top: 6px solid var(--muted);
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+}
+
+/* ---------- Desktop: horizontal flow ---------- */
+@media (min-width: 1000px) {
+    .d7-aif {
+        padding: 24px 22px 22px;
+    }
+
+    .d7-aif__flow {
+        grid-template-columns:
+            minmax(0, 1.05fr) 28px minmax(0, 1.35fr) 28px minmax(0, 0.85fr) 28px
+            minmax(0, 0.9fr);
+        grid-template-rows: auto;
+        align-items: stretch;
+    }
+
+    .d7-aif__caller {
+        align-self: center;
+    }
+
+    .d7-aif__stack {
+        row-gap: 10px;
+    }
+
+    .d7-aif__node {
+        padding: 12px 10px;
+    }
+
+    .d7-aif__node--human {
+        padding-inline: 12px;
+    }
+
+    .d7-aif__stage-tool,
+    .d7-aif__stage-system {
+        align-self: center;
+    }
+
+    .d7-aif__link {
+        width: auto;
+        height: 2px;
+        align-self: center;
+        justify-self: stretch;
+    }
+
+    .d7-aif__link::after {
+        left: auto;
+        right: 0;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%);
+        border-top: 4.5px solid transparent;
+        border-bottom: 4.5px solid transparent;
+        border-left: 6px solid var(--muted);
+        border-right: 0;
+    }
+}
+
+@media (min-width: 1000px) and (max-width: 1120px) {
+    .d7-aif__name {
+        font-size: 12.5px;
+    }
+
+    .d7-aif__sub {
+        font-size: 10px;
+    }
+
+    .d7-aif__group-label {
+        font-size: 8px;
+        letter-spacing: 0.05em;
+    }
+
+    .d7-aif__tag {
+        font-size: 8px;
+        letter-spacing: 0.02em;
+    }
+}

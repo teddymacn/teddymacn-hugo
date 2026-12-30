@@ -59,8 +59,9 @@ script already handle fenced code.
 - `hugo.yaml` enables `pygmentsUseClasses: true` and `minifyOutput: true`;
   PaperMod loads Chroma class styles and `assets/css/extended/d7-editorial.css`
   maps syntax tokens to D7 light/dark colors. Fenced blocks are full-width
-  bleed blocks whose `pre` scrolls internally (`overflow-x: auto`), while
-  prose and inline code stay in the 720px measure.
+  bleed blocks whose `pre` scrolls internally (`overflow-x: auto`). Prose,
+  inline code, tables, and bleed blocks all share the header-aligned article
+  content column described in `docs/authoring.md#width-and-alignment`.
 - `layouts/partials/footer.html` injects a `.copy-code` button for each
   `pre > code` when `ShowCodeCopyButtons` is enabled (it is enabled in
   `hugo.yaml`). The button is hidden until hover or focus-within; keyboard
@@ -74,8 +75,8 @@ script already handle fenced code.
   repo with Hugo 0.156.0 and remove it afterward; never commit fixtures or
   sample assets to production.
 - Confirm the page has no horizontal overflow at 320px and desktop, the `pre`
-  scrolls internally when a line is long, inline code stays in the measure,
-  light/dark token colors are readable, and the copy button works on hover or
-  focus.
+  scrolls internally when a line is long, inline code stays in the article
+  content column, light/dark token colors are readable, and the copy button
+  works on hover or focus.
 - Run `node tools/qa/visual-qa.mjs --tier smoke` during iteration; run full
   once before handoff and once after final fixes, per `docs/orca-workflow.md`.

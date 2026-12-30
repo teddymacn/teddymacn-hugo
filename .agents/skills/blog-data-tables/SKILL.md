@@ -63,9 +63,11 @@ HTML, JS, CDN, or new dependencies.
   is labelled `slightly slower`). Do not use misleading chart encodings; keep
   exact figures and status text visible.
 - Keep the D7 warm teal/ochre/terracotta palette with light/dark contrast.
-  Tables must fit desktop and 320–390px mobile widths without horizontal
-  scrolling or clipping. If a new table needs different semantics, add a
-  scoped shortcode/CSS rather than enabling global raw HTML.
+  Tables fill the header-aligned article content column from
+  `docs/authoring.md#width-and-alignment` and must fit desktop and 320–390px
+  mobile widths without horizontal scrolling or clipping. If a new table
+  needs different semantics, add a scoped shortcode/CSS rather than enabling
+  global raw HTML.
 
 ## Files
 

@@ -27,7 +27,7 @@
   {{- if $fallback -}}
     {{- $alt := $page.Title -}}
     {{- with $page.Params.cover }}{{ with .alt }}{{ $alt = . }}{{ end }}{{ end -}}
-    {{- $sizes := "(max-width: 768px) calc(100vw - 32px), (max-width: 932px) 88vw, 820px" -}}
+    {{- $sizes := "(max-width: 400px) calc(100vw - 32px), (max-width: 768px) 92vw, (max-width: 1454px) 88vw, 1280px" -}}
     {{- $loading := "eager" -}}
     {{- if eq $variant "stream" -}}
       {{- $sizes = "(max-width: 760px) calc(100vw - 64px), 400px" -}}

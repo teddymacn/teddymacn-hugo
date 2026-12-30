@@ -1,0 +1,377 @@
+/* D7 sensitive data trust boundary diagram (shortcode: layouts/shortcodes/data-trust-boundary.html).
+   Every selector is scoped under .d7-dtb so it cannot affect the rest of the site.
+   Restrained colour coding: trust boundary (warm ochre), authorized application (teal),
+   approved destination (inverted ink terminal). Labels and borders carry meaning.
+   Mobile-first vertical flow; horizontal flow at >= 1000px. */
+
+.d7-dtb-fig {
+    margin-top: 0;
+}
+
+.d7-dtb {
+    /* Light theme */
+    --dtb-ochre-bg: #f2eedd;
+    --dtb-ochre-border: #8a6d24;
+    --dtb-ochre-sub: #5c5320;
+    --dtb-ochre-label: #6b531a;
+    --dtb-teal-bg: #e8f1f4;
+    --dtb-teal-border: #2f6b7a;
+    --dtb-teal-sub: #2b5663;
+    --dtb-teal-label: #235b69;
+    --dtb-neutral-bg: #f5f5f2;
+    --dtb-neutral-border: #8f8f88;
+    --dtb-neutral-sub: #545450;
+    --dtb-neutral-label: #545450;
+
+    max-width: 100%;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--bg);
+    padding: 16px 12px;
+}
+
+:root[data-theme="dark"] .d7-dtb {
+    --dtb-ochre-bg: #2a271b;
+    --dtb-ochre-border: #c9a24a;
+    --dtb-ochre-sub: #dcc687;
+    --dtb-ochre-label: #d9bd78;
+    --dtb-teal-bg: #16272e;
+    --dtb-teal-border: #6fb3c4;
+    --dtb-teal-sub: #a8d3de;
+    --dtb-teal-label: #8fc7d5;
+    --dtb-neutral-bg: #1a1b1e;
+    --dtb-neutral-border: #6c6d72;
+    --dtb-neutral-sub: #aeaea8;
+    --dtb-neutral-label: #aeaea8;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] .d7-dtb {
+        --dtb-ochre-bg: #2a271b;
+        --dtb-ochre-border: #c9a24a;
+        --dtb-ochre-sub: #dcc687;
+        --dtb-ochre-label: #d9bd78;
+        --dtb-teal-bg: #16272e;
+        --dtb-teal-border: #6fb3c4;
+        --dtb-teal-sub: #a8d3de;
+        --dtb-teal-label: #8fc7d5;
+        --dtb-neutral-bg: #1a1b1e;
+        --dtb-neutral-border: #6c6d72;
+        --dtb-neutral-sub: #aeaea8;
+        --dtb-neutral-label: #aeaea8;
+    }
+}
+
+.d7-dtb *,
+.d7-dtb *::before,
+.d7-dtb *::after {
+    box-sizing: border-box;
+}
+
+/* ---------- Mobile-first vertical flow ---------- */
+.d7-dtb__flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.d7-dtb__group {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 10px 10px;
+    border: 1px dashed var(--dtb-ochre-border);
+    border-radius: 6px;
+}
+
+.d7-dtb__group-label {
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    padding: 0 6px;
+    background: var(--bg);
+    color: var(--dtb-ochre-label);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.d7-dtb__inside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    min-width: 0;
+}
+
+/* ---------- Nodes ---------- */
+.d7-dtb__node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--dtb-neutral-border);
+    border-radius: 5px;
+    background: var(--dtb-neutral-bg);
+    color: var(--ink);
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.d7-dtb__name {
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+}
+
+.d7-dtb__sub {
+    color: var(--dtb-neutral-sub);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.35;
+}
+
+.d7-dtb__node--data {
+    background: var(--soft);
+}
+
+.d7-dtb__node--data .d7-dtb__sub {
+    color: var(--muted);
+}
+
+.d7-dtb__node--app {
+    border-color: var(--dtb-teal-border);
+    background: var(--dtb-teal-bg);
+}
+
+.d7-dtb__node--app .d7-dtb__sub {
+    color: var(--dtb-teal-sub);
+}
+
+/* Terminal approved destination: inverted ink block. */
+.d7-dtb__node--dest {
+    border-color: var(--ink);
+    background: var(--ink);
+}
+
+.d7-dtb__node--dest .d7-dtb__name,
+.d7-dtb__node--dest .d7-dtb__sub {
+    color: var(--bg);
+}
+
+/* ---------- Connectors (decorative arrows are aria-hidden) ---------- */
+.d7-dtb__link {
+    position: relative;
+    z-index: 1;
+    display: block;
+    justify-self: center;
+    width: 2px;
+    height: 24px;
+    background: var(--muted);
+}
+
+.d7-dtb__link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-top: 6px solid var(--muted);
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+}
+
+.d7-dtb__cross {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    min-width: 0;
+}
+
+.d7-dtb__cross-arrow {
+    position: relative;
+    display: block;
+    width: 2px;
+    height: 22px;
+    background: var(--dtb-ochre-border);
+}
+
+.d7-dtb__cross-arrow::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-top: 6px solid var(--dtb-ochre-border);
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+}
+
+.d7-dtb__cross-label {
+    color: var(--dtb-ochre-label);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+/* ---------- Data-path checklist ---------- */
+.d7-dtb__paths {
+    margin-top: 14px;
+    padding: 12px 10px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--soft);
+}
+
+.d7-dtb__paths-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--dtb-neutral-label);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    text-transform: uppercase;
+}
+
+.d7-article .article-body .d7-dtb__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.d7-article .article-body .d7-dtb__chips li {
+    margin: 0;
+    padding: 3px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+}
+
+/* ---------- Desktop: horizontal flow ---------- */
+@media (min-width: 1000px) {
+    .d7-dtb {
+        padding: 24px 22px 22px;
+    }
+
+    .d7-dtb__flow {
+        grid-template-columns: minmax(0, 1.65fr) 82px minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    .d7-dtb__inside {
+        grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.2fr);
+        align-items: stretch;
+    }
+
+    .d7-dtb__node {
+        padding: 12px 10px;
+    }
+
+    .d7-dtb__node--dest {
+        align-self: center;
+    }
+
+    .d7-dtb__link {
+        width: auto;
+        height: 2px;
+        align-self: center;
+        justify-self: stretch;
+    }
+
+    .d7-dtb__link::after {
+        left: auto;
+        right: 0;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%);
+        border-top: 4.5px solid transparent;
+        border-bottom: 4.5px solid transparent;
+        border-left: 6px solid var(--muted);
+        border-right: 0;
+    }
+
+    .d7-dtb__cross {
+        justify-content: center;
+        gap: 8px;
+        padding: 0;
+    }
+
+    .d7-dtb__cross-arrow {
+        width: 100%;
+        height: 2px;
+    }
+
+    .d7-dtb__cross-arrow::after {
+        left: auto;
+        right: 0;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%);
+        border-top: 4.5px solid transparent;
+        border-bottom: 4.5px solid transparent;
+        border-left: 6px solid var(--dtb-ochre-border);
+        border-right: 0;
+    }
+
+    .d7-dtb__paths {
+        margin-top: 18px;
+        padding: 12px 14px;
+    }
+}
+
+@media (min-width: 1000px) and (max-width: 1120px) {
+    .d7-dtb__name {
+        font-size: 12.5px;
+    }
+
+    .d7-dtb__sub {
+        font-size: 10px;
+    }
+
+    .d7-dtb__group-label,
+    .d7-dtb__paths-label {
+        font-size: 8px;
+        letter-spacing: 0.05em;
+    }
+
+    .d7-article .article-body .d7-dtb__chips li {
+        font-size: 10px;
+    }
+}
