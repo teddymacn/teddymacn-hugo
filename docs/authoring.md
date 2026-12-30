@@ -20,6 +20,10 @@ watchTime: 9            # optional for video posts; defaults to ReadingTime
 
 Format detection: an explicit `format` wins (aliases such as `html`/`embed` → interactive, `photo`/`gallery` → image are accepted). If omitted, the first `embed`/`interactive`/`html` shortcode means `interactive`, a `video` shortcode means `video`, an `image`/`gallery`/`figure` shortcode (or a page-bundle image resource / `image` param) means `image`, and everything else is `text`. The stream card's inline preview is taken from the first image, video, or iframe rendered in the post body. Blog covers may use the full warm palette; `format` is still determined by the post's primary content, not by the cover.
 
+## Width and alignment
+
+The site-wide content column is defined in `assets/css/extended/article-width.css`: the header nav, page main column, and footer share an inner width of `min(88vw, 1280px)` with `clamp(16px, 4vw, 32px)` side gutters on desktop, and full width with responsive gutters at 768px and below. On article pages, the title, deck, metadata, cover, body prose, lists, tables, and `.bleed` diagrams/figures all fill that same header-aligned column; do not add narrower `820px`/`720px` caps on `.article-shell` or `.article-body > *`. Verify zero horizontal overflow at 1920px, 1440px, 390px, and 320px in both themes.
+
 ## Where media lives
 
 - **Page bundle** (recommended for post-specific images/video): create `content/blogs/my-post/index.md` and put files beside it, e.g. `content/blogs/my-post/images/diagram.png`. Reference them relatively: `src="images/diagram.png"`. Raster page-bundle images automatically get `srcset` resizing and intrinsic dimensions; SVGs are used as-is.

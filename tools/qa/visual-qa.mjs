@@ -447,6 +447,7 @@ if (TIER === 'smoke') {
         rawProbe: !!q('.raw-html-probe') || document.documentElement.innerHTML.includes('class="raw-html-probe"'),
         proseMaxWidth: q('.article-body > p') ? getComputedStyle(q('.article-body > p')).maxWidth : null,
         firstPWidth: q('.article-body > p') ? +q('.article-body > p').getBoundingClientRect().width.toFixed(1) : null,
+        bodyWidth: q('.article-body') ? +q('.article-body').getBoundingClientRect().width.toFixed(1) : null,
         bleedCount: document.querySelectorAll('.article-body > .bleed').length,
         codeScroll: pre ? { cw: pre.clientWidth, sw: pre.scrollWidth, overflowX: getComputedStyle(pre).overflowX, scrollable: pre.scrollWidth > pre.clientWidth } : null,
         imgsWithoutAlt: [...document.images].filter(i => !i.hasAttribute('alt') || !i.alt.trim()).length,
@@ -458,7 +459,7 @@ if (TIER === 'smoke') {
     if (!a.articleEnd.includes('/') || !a.articleEnd.includes('/archives/')) errors.push(`smoke article ${suffix}: end links wrong ${JSON.stringify(a.articleEnd)}`);
     if (!a.disqusThread) errors.push(`smoke article ${suffix}: missing disqus thread`);
     if (a.rawProbe) errors.push(`smoke article ${suffix}: raw HTML probe rendered`);
-    if (a.firstPWidth > 722) errors.push(`smoke article ${suffix}: prose width ${a.firstPWidth} exceeds 720`);
+    if (a.bodyWidth && Math.abs(a.firstPWidth - a.bodyWidth) > 1) errors.push(`smoke article ${suffix}: prose width ${a.firstPWidth} does not fill article content width ${a.bodyWidth}`);
     if (a.bleedCount !== 1) errors.push(`smoke article ${suffix}: bleed count ${a.bleedCount} expected 1`);
     if (!a.codeScroll || !a.codeScroll.scrollable || a.codeScroll.overflowX !== 'auto') errors.push(`smoke article ${suffix}: code block does not scroll internally ${JSON.stringify(a.codeScroll)}`);
     if (a.imgsWithoutAlt) errors.push(`smoke article ${suffix}: images without alt`);
@@ -971,10 +972,10 @@ const wantBleed = { text: 1, image: 2, video: 1, interactive: 1 };
 for (const [label, n] of Object.entries(wantBleed)) {
   const a = results.behavior.articles[label];
   if (a.bleed.length !== n) errors.push(`article ${label}: bleed count ${a.bleed.length} expected ${n}`);
-  if (a.firstPWidth > 722) errors.push(`article ${label}: prose width ${a.firstPWidth} exceeds 720`);
+  if (a.bodyWidth && Math.abs(a.firstPWidth - a.bodyWidth) > 1) errors.push(`article ${label}: prose width ${a.firstPWidth} does not fill article content width ${a.bodyWidth}`);
 }
 const imgArticle = results.behavior.articles.image;
-if (imgArticle.bleed[0].w <= imgArticle.firstPWidth + 100) errors.push('image article: bleed figure not wider than prose');
+if (Math.abs(imgArticle.bleed[0].w - imgArticle.firstPWidth) > 1) errors.push('image article: bleed figure not aligned with article content width');
 // Article prev/next neighbors must be active-only.
 const activeFixtureSlugs = ['fixture-video-post', 'fixture-text-post', 'fixture-image-post', 'fixture-interactive-post'];
 const archivedSlugs = ['behind-rabbitmq-exchange-types', 'elasticsearch-lessons-learned', 'gitbook-learn-cassandra', 'how-to-change-rabbitmq-queue-parameters-in-production', 'machine-learning-in-action-study-notes', 'migrate-classic-aspnet-apps-to-containers', 'rabbitmq-exchange-design-tradeoffs', 'tpl-dataflow-the-fluent-style', 'understanding-rabbitmq-exchange-and-queue'];

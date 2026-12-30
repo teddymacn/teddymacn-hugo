@@ -60,7 +60,8 @@ for its content map and layout/CSS notes.
 - Show clear connectors/arrows and trust boundaries with visible text labels
   and semantic groups; use a horizontal flow on desktop and a vertically
   stacked flow on mobile, with no horizontal page overflow at 320–390px or
-  desktop.
+  desktop. Diagrams use `.bleed` to fill the header-aligned article content
+  column from `docs/authoring.md#width-and-alignment`.
 - `architecture-diagram` is specific to the first post's content (Me → ChatGPT
   Dot/Slack → Orca bot/coding workers, Fireworks AI cloud inference,
   owner-approved GitHub PR → GitHub Pages → teddyma.cn). Do not reuse it as a

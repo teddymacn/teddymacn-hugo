@@ -1,0 +1,58 @@
+{{- /* D7 agent identity, policy gateway and credential broker diagram.
+   Static semantic HTML/CSS, no JS, no external assets. Scoped CSS: assets/css/extended/agent-identity-flow.css.
+   Usage: {{< agent-identity-flow >}} */ -}}
+<figure class="bleed bleed-block d7-aif-fig">
+  <div class="d7-aif" role="group" aria-label="Agent authorization flow: user and agent identity to policy gateway and credential broker outside the LLM, then authorized tool to customer system, with human approval gated by consequence">
+    <div class="d7-aif__flow">
+      <div class="d7-aif__caller">
+        <div class="d7-aif__group d7-aif__group--identity" role="group" aria-label="User and agent identity">
+          <span class="d7-aif__group-label">User + agent identity</span>
+          <div class="d7-aif__stack">
+            <div class="d7-aif__node d7-aif__node--human">
+              <span class="d7-aif__name">User</span>
+              <span class="d7-aif__sub">Authenticated employee or customer</span>
+            </div>
+            <div class="d7-aif__node d7-aif__node--agent">
+              <span class="d7-aif__name">Agent identity</span>
+              <span class="d7-aif__sub">Workload identity + delegated authority</span>
+            </div>
+          </div>
+        </div>
+        <div class="d7-aif__node d7-aif__node--llm">
+          <span class="d7-aif__name">LLM</span>
+          <span class="d7-aif__sub">Proposes tool calls; receives results, never credentials</span>
+        </div>
+      </div>
+      <span class="d7-aif__link d7-aif__link--a1" aria-hidden="true"></span>
+      <div class="d7-aif__group d7-aif__group--gateway" role="group" aria-label="Policy gateway and credential broker, outside the LLM">
+        <span class="d7-aif__group-label">Outside the LLM</span>
+        <div class="d7-aif__stack">
+          <div class="d7-aif__node d7-aif__node--gateway">
+            <span class="d7-aif__name">Policy gateway</span>
+            <span class="d7-aif__sub">Checks user authority, agent scope and operation</span>
+          </div>
+          <div class="d7-aif__node d7-aif__node--approval">
+            <span class="d7-aif__name">Human approval</span>
+            <span class="d7-aif__sub">Gated by consequence and reversibility</span>
+            <span class="d7-aif__tag">Human approval gated by consequence</span>
+          </div>
+          <div class="d7-aif__node d7-aif__node--broker">
+            <span class="d7-aif__name">Credential broker</span>
+            <span class="d7-aif__sub">Injects a short-lived credential; the model never sees it</span>
+          </div>
+        </div>
+      </div>
+      <span class="d7-aif__link d7-aif__link--a2" aria-hidden="true"></span>
+      <div class="d7-aif__node d7-aif__node--tool d7-aif__stage-tool">
+        <span class="d7-aif__name">Authorized tool</span>
+        <span class="d7-aif__sub">Executes only the approved request</span>
+      </div>
+      <span class="d7-aif__link d7-aif__link--a3" aria-hidden="true"></span>
+      <div class="d7-aif__node d7-aif__node--system d7-aif__stage-system">
+        <span class="d7-aif__name">Customer system</span>
+        <span class="d7-aif__sub">Business data and operations</span>
+      </div>
+    </div>
+  </div>
+  <figcaption>User and agent identity pass through a policy gateway and credential broker outside the LLM before an authorized tool reaches a customer system; human approval is gated by consequence.</figcaption>
+</figure>

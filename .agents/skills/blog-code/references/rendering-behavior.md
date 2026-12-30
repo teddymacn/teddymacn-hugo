@@ -33,8 +33,10 @@ hook, theme, CSS, footer script, or Hugo config changes.
   `chroma-styles.css` and `chroma-mod.css` (class-based Chroma styles) before
   `assets/css/extended/*.css`.
 - `assets/css/extended/d7-editorial.css`:
-  - `.d7-article .article-body` children use a 720px measure; `.bleed` blocks
-    use the full approved content width.
+  - Article title, cover, `.article-body` children (prose, lists, tables), and
+    `.bleed` blocks all fill the header-aligned article content column defined
+    in `article-width.css` (`min(88vw, 1280px)` with responsive gutters); see
+    `docs/authoring.md#width-and-alignment`.
   - `.d7-article .article-body code` styles inline code with the soft surface,
     border, monospace font, and readable ink.
   - `.code-block` / `.code-head` / `.code-block pre` / `.code-block pre code`
@@ -63,8 +65,9 @@ hook, theme, CSS, footer script, or Hugo config changes.
   Chroma class spans, a `.code-head` language label, and a copy button.
 - Untagged blocks default to `text`: `.code-head` shows `text`, Hugo wraps
   them in `.highlight > pre.chroma`, and they get a copy button.
-- Inline code (`\`format: "text"\``) stays inside the prose measure with the
-  soft background, border, monospace font, and readable ink in both themes.
+- Inline code (`\`format: "text"\``) stays inside the article content column
+  with the soft background, border, monospace font, and readable ink in both
+  themes.
 - At 1440px, 390px, and 320px the page had no horizontal overflow
   (`documentElement.scrollWidth === clientWidth`). A deliberately long `ts`
   line overflowed inside `.code-block pre` (`scrollWidth > clientWidth`,

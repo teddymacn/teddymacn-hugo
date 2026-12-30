@@ -1,0 +1,42 @@
+{{- /* D7 sensitive data trust boundary and data-path diagram.
+   Static semantic HTML/CSS, no JS, no external assets. Scoped CSS: assets/css/extended/data-trust-boundary.css.
+   Usage: {{< data-trust-boundary >}} */ -}}
+<figure class="bleed bleed-block d7-dtb-fig">
+  <div class="d7-dtb" role="group" aria-label="Sensitive customer and personal data flow: inside the customer trust boundary, customer data passes through an authorized application that minimizes it before an approved destination receives the minimum necessary; retrieval, tool input and output, inter-agent messages, shared memory, traces and audit records all need screening">
+    <div class="d7-dtb__flow">
+      <div class="d7-dtb__group d7-dtb__group--boundary" role="group" aria-label="Customer trust boundary">
+        <span class="d7-dtb__group-label">Customer trust boundary</span>
+        <div class="d7-dtb__inside">
+          <div class="d7-dtb__node d7-dtb__node--data">
+            <span class="d7-dtb__name">Customer + personal data</span>
+            <span class="d7-dtb__sub">PII and confidential business data: records, contracts, pricing, IP</span>
+          </div>
+          <span class="d7-dtb__link d7-dtb__link--inside" aria-hidden="true"></span>
+          <div class="d7-dtb__node d7-dtb__node--app">
+            <span class="d7-dtb__name">Authorized application</span>
+            <span class="d7-dtb__sub">Resolves the account, masks or pseudonymizes, uses opaque IDs and keeps any re-identification mapping protected</span>
+          </div>
+        </div>
+      </div>
+      <div class="d7-dtb__cross">
+        <span class="d7-dtb__cross-arrow" aria-hidden="true"></span>
+        <span class="d7-dtb__cross-label">Minimum necessary</span>
+      </div>
+      <div class="d7-dtb__node d7-dtb__node--dest">
+        <span class="d7-dtb__name">Approved destination</span>
+        <span class="d7-dtb__sub">Model or external service receives only what the task needs</span>
+      </div>
+    </div>
+    <div class="d7-dtb__paths" role="group" aria-label="Screen the whole data path">
+      <span class="d7-dtb__paths-label">Screen the whole data path</span>
+      <ul class="d7-dtb__chips">
+        <li>Retrieval results</li>
+        <li>Tool inputs and outputs</li>
+        <li>Inter-agent messages</li>
+        <li>Shared memory</li>
+        <li>Traces and audit records</li>
+      </ul>
+    </div>
+  </div>
+  <figcaption>Sensitive customer and personal data stays inside the customer trust boundary until the authorized application minimizes it; retrieval, tool I/O, inter-agent messages, memory, traces and audit records all need screening.</figcaption>
+</figure>
