@@ -1,0 +1,67 @@
+{{- /* D7 agent-evaluation actual experiment stack diagram.
+   Static semantic HTML/CSS, no JS, no external assets.
+   Scoped CSS: assets/css/extended/agent-eval-stack.css.
+   Usage: {{< agent-eval-stack >}} */ -}}
+<figure class="bleed bleed-block d7-aes-fig">
+  <div class="d7-aes" role="group" aria-label="Actual experiment stack: a Python fixture and agent harness has two separate branches — deterministic A–H scripted RunRecords with no model calls, and the live DeepSeek trial via local opencode2 CLI with 24 of 30 runs completed — both saving RunRecords that the same independent Response, Trace, State snapshot and Ordered audit graders score without rerunning; code scores and external state/outcome scores then go to local Langfuse v4 traces and scores and are exported as readback evidence and reconstructed payloads in the companion sample repo">
+    <div class="d7-aes__flow">
+      <div class="d7-aes__stage d7-aes__stage--source" role="group" aria-label="Python fixture and agent harness with two separate branches">
+        <div class="d7-aes__stage-head">
+          <span class="d7-aes__eyebrow">Source</span>
+          <span class="d7-aes__title">Python fixture / agent harness</span>
+        </div>
+        <div class="d7-aes__branches">
+          <div class="d7-aes__branch d7-aes__branch--fixture">
+            <span class="d7-aes__branch-label">Deterministic fixtures</span>
+            <span class="d7-aes__branch-title">A–H scripted RunRecords</span>
+            <span class="d7-aes__branch-sub">No model calls</span>
+          </div>
+          <div class="d7-aes__branch d7-aes__branch--live">
+            <span class="d7-aes__branch-label">Live trial</span>
+            <span class="d7-aes__branch-title">DeepSeek model via local opencode2 CLI</span>
+            <span class="d7-aes__branch-sub">24 / 30 runs completed</span>
+          </div>
+        </div>
+      </div>
+      <div class="d7-aes__arrow" aria-hidden="true">
+        <span class="d7-aes__arrow-line"></span>
+        <span class="d7-aes__arrow-label">saved RunRecord(s)</span>
+      </div>
+      <div class="d7-aes__stage d7-aes__stage--graders" role="group" aria-label="Independent graders scoring the same saved run">
+        <div class="d7-aes__stage-head">
+          <span class="d7-aes__eyebrow">Independent graders</span>
+          <span class="d7-aes__title">Same saved run, no rerun</span>
+        </div>
+        <ul class="d7-aes__chips">
+          <li>Response</li>
+          <li>Trace</li>
+          <li>State snapshot</li>
+          <li>Ordered audit</li>
+        </ul>
+      </div>
+      <div class="d7-aes__arrow" aria-hidden="true">
+        <span class="d7-aes__arrow-line"></span>
+        <span class="d7-aes__arrow-label">code scores + external state/outcome scores</span>
+      </div>
+      <div class="d7-aes__stage d7-aes__stage--langfuse" role="group" aria-label="Langfuse traces and scores">
+        <div class="d7-aes__stage-head">
+          <span class="d7-aes__eyebrow">Evidence layer</span>
+          <span class="d7-aes__title">Langfuse traces &amp; scores</span>
+        </div>
+        <span class="d7-aes__sub">Local v4 OTLP + external scores</span>
+      </div>
+      <div class="d7-aes__arrow" aria-hidden="true">
+        <span class="d7-aes__arrow-line"></span>
+        <span class="d7-aes__arrow-label">exported</span>
+      </div>
+      <div class="d7-aes__stage d7-aes__stage--export" role="group" aria-label="Exported results">
+        <div class="d7-aes__stage-head">
+          <span class="d7-aes__eyebrow">Exported results</span>
+          <span class="d7-aes__title">Companion sample repo</span>
+        </div>
+        <span class="d7-aes__sub">Readback evidence + reconstructed payloads</span>
+      </div>
+    </div>
+  </div>
+  <figcaption>Actual experiment stack: the Python fixture/agent harness has two deliberately separate branches — deterministic A–H scripted fixtures with no model calls, and the live DeepSeek trial via local opencode2 CLI (24/30 runs). Both save RunRecords that the same four independent graders score without rerunning the agent, then code scores and external state/outcome scores go to local Langfuse v4 traces and scores and are exported as readback evidence and reconstructed payloads in the companion sample repo.</figcaption>
+</figure>
