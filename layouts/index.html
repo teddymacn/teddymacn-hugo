@@ -1,18 +1,4 @@
 {{- define "main" }}
-{{- $profile := site.Params.profileMode }}
-{{- $siteTitle := site.Title }}
-{{- $author := $profile.title | default $siteTitle }}
-{{- $subtitle := $profile.subtitle | default site.Params.description }}
-{{- $avatar := $profile.imageUrl }}
-{{- $githubUrl := "" }}
-{{- $xUrl := "" }}
-{{- range $profile.buttons }}
-  {{- $url := trim (.url | default "") " " }}
-  {{- if in $url "github.com" }}{{ $githubUrl = $url }}{{ end }}
-  {{- if or (in $url "twitter.com") (in $url "x.com") }}{{ $xUrl = $url }}{{ end }}
-{{- end }}
-{{- if not $githubUrl }}{{ $githubUrl = "https://github.com/teddymacn" }}{{ end }}
-{{- if not $xUrl }}{{ $xUrl = "https://twitter.com/teddyma_cn" }}{{ end }}
 {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
 {{- $posts = partial "active-posts.html" $posts }}
 {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
@@ -26,24 +12,6 @@
   {{- $counts.Add $f 1 }}
 {{- end }}
 <div class="home-main d7-home">
-    <section class="masthead" aria-label="Site identity">
-        {{- with $avatar }}
-        <img class="masthead-avatar" src="{{ . | relURL }}" alt="{{ $author }} avatar" width="34" height="34" decoding="async">
-        {{- end }}
-        <div class="masthead-copy">
-            <p class="masthead-title">{{ $siteTitle }}</p>
-            {{- with $subtitle }}
-            <p class="masthead-subtitle">{{ . }}</p>
-            {{- end }}
-            <p class="masthead-links">
-                <a class="masthead-link" href="{{ $githubUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $author }} on GitHub">GitHub <span class="ext-arrow" aria-hidden="true">↗</span></a>
-                <span class="masthead-link-sep" aria-hidden="true">·</span>
-                <a class="masthead-link" href="{{ $xUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $author }} on X (@teddyma_cn)">X @teddyma_cn <span class="ext-arrow" aria-hidden="true">↗</span></a>
-            </p>
-        </div>
-        <span class="masthead-meta">Stream</span>
-    </section>
-
     <div class="stream-shell">
         <div class="stream-head">
             <h1>Stream</h1>

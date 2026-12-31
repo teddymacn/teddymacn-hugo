@@ -1,7 +1,34 @@
+{{- $profile := site.Params.profileMode }}
+{{- $author := $profile.title | default site.Title }}
+{{- $subtitle := $profile.subtitle | default site.Params.description }}
+{{- $avatar := $profile.imageUrl }}
+{{- $githubUrl := "" }}
+{{- $xUrl := "" }}
+{{- range $profile.buttons }}
+  {{- $url := trim (.url | default "") " " }}
+  {{- if in $url "github.com" }}{{ $githubUrl = $url }}{{ end }}
+  {{- if or (in $url "twitter.com") (in $url "x.com") }}{{ $xUrl = $url }}{{ end }}
+{{- end }}
+{{- if not $githubUrl }}{{ $githubUrl = "https://github.com/teddymacn" }}{{ end }}
+{{- if not $xUrl }}{{ $xUrl = "https://x.com/teddyma_cn" }}{{ end }}
 <header class="header">
     <nav class="nav" aria-label="Main navigation">
-        <div class="logo">
-            <a href="{{ "" | absLangURL }}" accesskey="h" title="{{ site.Title }} (Alt + H)">{{ site.Title }}</a>
+        <div class="header-brand">
+            {{- with $avatar }}
+            <img class="header-avatar" src="{{ . | relURL }}" alt="{{ $author }} avatar" width="36" height="36" decoding="async">
+            {{- end }}
+            <div class="header-brand-copy">
+                <a class="header-title" href="{{ "" | absLangURL }}" accesskey="h" title="{{ site.Title }} (Alt + H)">{{ site.Title }}</a>
+                <div class="header-meta-row">
+                    {{- with $subtitle }}
+                    <p class="header-subtitle">{{ . }}</p>
+                    {{- end }}
+                    <div class="header-social" aria-label="Social links">
+                        <a class="header-social-link" href="{{ $githubUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $author }} on GitHub">GitHub<span class="ext-arrow" aria-hidden="true">↗</span></a>
+                        <a class="header-social-link" href="{{ $xUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $author }} on X (@teddyma_cn)">X<span class="header-social-handle"> @teddyma_cn</span><span class="ext-arrow" aria-hidden="true">↗</span></a>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="nav-right">
             {{- $currentPage := . }}

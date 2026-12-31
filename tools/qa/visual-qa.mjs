@@ -378,12 +378,19 @@ if (TIER === 'smoke') {
     const delta = (a, b) => (a && b) ? { left: +(a.left - b.left).toFixed(2), right: +(a.right - b.right).toFixed(2) } : null;
     const main = edges(document.querySelector('main.main'));
     const nav = edges(document.querySelector('.header .nav'));
-    const mast = edges(document.querySelector('.masthead'));
+    const brand = edges(document.querySelector('.header-brand'));
     const footer = edges(document.querySelector('.footer-inner'));
     const navLinks = [...document.querySelectorAll('#menu a')].map(a => { const r = a.getBoundingClientRect(); return { visible: r.width > 0 && r.height > 0, l: +r.left.toFixed(1), r: +r.right.toFixed(1) }; });
+    const headerBrand = document.querySelector('.header-brand');
+    const avatar = document.querySelector('.header-avatar');
+    const social = [...document.querySelectorAll('.header-social a')];
     return {
       vw: window.innerWidth, cw: de.clientWidth, sw: de.scrollWidth, overflow: de.scrollWidth > de.clientWidth,
-      deltaNav: delta(nav, main), deltaMast: delta(mast, main), deltaFooter: delta(footer, main),
+      deltaNav: delta(nav, main), deltaBrandLeft: (brand && main) ? +(brand.left - main.left).toFixed(2) : null, deltaFooter: delta(footer, main),
+      headerBrandText: headerBrand ? headerBrand.textContent.replace(/\\s+/g, ' ').trim() : null,
+      headerAvatar: avatar ? { alt: avatar.alt, complete: avatar.complete, naturalWidth: avatar.naturalWidth } : null,
+      headerSocialVisible: social.length === 2 && social.every(a => { const r = a.getBoundingClientRect(); return r.width > 0 && r.height > 0; }),
+      mastheadCount: document.querySelectorAll('.masthead').length,
       navFits: navLinks.every(l => l.visible && l.l >= -0.5 && l.r <= window.innerWidth + 0.5),
       streamItems: document.querySelectorAll('[data-stream-item]').length,
       archivedInStream: [...document.querySelectorAll('[data-stream-item] a[href*="/blogs/"]')].map(a => a.getAttribute('href')).filter(h => ['behind-rabbitmq-exchange-types','elasticsearch-lessons-learned','gitbook-learn-cassandra','how-to-change-rabbitmq-queue-parameters-in-production','machine-learning-in-action-study-notes','migrate-classic-aspnet-apps-to-containers','rabbitmq-exchange-design-tradeoffs','tpl-dataflow-the-fluent-style','understanding-rabbitmq-exchange-and-queue'].some(s => h.includes(s))),
@@ -399,10 +406,11 @@ if (TIER === 'smoke') {
     const m = await geom();
     results.measurements.push({ label: name, width, ...m });
     if (m.overflow) errors.push(`${name}: horizontal overflow sw=${m.sw} cw=${m.cw}`);
-    for (const k of ['deltaNav', 'deltaMast', 'deltaFooter']) {
+    for (const k of ['deltaNav', 'deltaFooter']) {
       const d = m[k];
       if (d && (Math.abs(d.left) > 0.6 || Math.abs(d.right) > 0.6)) errors.push(`${name}: ${k} misaligned ${JSON.stringify(d)}`);
     }
+    if (m.deltaBrandLeft !== null && Math.abs(m.deltaBrandLeft) > 0.6) errors.push(`${name}: header brand misaligned ${m.deltaBrandLeft}`);
     if (!m.navFits) errors.push(`${name}: nav links out of viewport`);
     return m;
   }
@@ -413,6 +421,10 @@ if (TIER === 'smoke') {
   if (!homeDesktop.a11y.header || !homeDesktop.a11y.main || !homeDesktop.a11y.footer) errors.push('smoke prod home: missing landmark');
   if (homeDesktop.a11y.imgsWithoutAlt || homeDesktop.a11y.iframesWithoutTitle) errors.push('smoke prod home: missing alt/title');
   if (homeDesktop.a11y.liveRegion !== 'polite') errors.push('smoke prod home: missing polite live region');
+  if (!homeDesktop.headerBrandText || !homeDesktop.headerBrandText.includes('Teddy in the Loop') || !homeDesktop.headerBrandText.includes('Human ideas. Built with AI.')) errors.push('smoke prod home: header branding missing');
+  if (!homeDesktop.headerAvatar || !homeDesktop.headerAvatar.alt || !homeDesktop.headerAvatar.complete || homeDesktop.headerAvatar.naturalWidth === 0) errors.push('smoke prod home: header avatar missing/broken');
+  if (!homeDesktop.headerSocialVisible) errors.push('smoke prod home: header social links missing');
+  if (homeDesktop.mastheadCount !== 0) errors.push('smoke prod home: duplicated masthead still rendered');
   if (homeDesktop.archivedInStream.length) errors.push('smoke prod home: archived post in stream ' + JSON.stringify(homeDesktop.archivedInStream));
   const prodEmpty = await evaluate(`(() => { const e = document.querySelector('[data-empty-all]'); const chips = [...document.querySelectorAll('[data-format-bar] button.chip')]; return { emptyVisible: !!e && e.offsetParent !== null, emptyText: e ? e.textContent.trim() : '', chipsAreButtons: chips.every(c => c.tagName === 'BUTTON' && c.type === 'button'), before: chips.map(c => c.getAttribute('aria-pressed')) }; })()`);
   if (!prodEmpty.chipsAreButtons || !prodEmpty.before.length) errors.push('smoke prod home: chips missing/not buttons');
@@ -464,6 +476,7 @@ if (TIER === 'smoke') {
     if (a.bleedCount !== 1) errors.push(`smoke article ${suffix}: bleed count ${a.bleedCount} expected 1`);
     if (!a.codeScroll || !a.codeScroll.scrollable || a.codeScroll.overflowX !== 'auto') errors.push(`smoke article ${suffix}: code block does not scroll internally ${JSON.stringify(a.codeScroll)}`);
     if (a.imgsWithoutAlt) errors.push(`smoke article ${suffix}: images without alt`);
+    if (m.mastheadCount !== 0) errors.push(`smoke article ${suffix}: duplicated masthead still rendered`);
     if (m.overflow) errors.push(`smoke article ${suffix}: overflow`);
   }
 
@@ -595,7 +608,7 @@ for (const [label, url] of measurePages) {
       };
       const main = contentEdges(document.querySelector('main.main'));
       const nav = contentEdges(document.querySelector('.header .nav'));
-      const mast = contentEdges(document.querySelector('.masthead'));
+      const brand = contentEdges(document.querySelector('.header-brand'));
       const footer = contentEdges(document.querySelector('.footer-inner'));
       const bleed = contentEdges(document.querySelector('.article-body > .bleed'));
       const streamItem = contentEdges(document.querySelector('.stream-item'));
@@ -604,7 +617,7 @@ for (const [label, url] of measurePages) {
       const navLinks = [...document.querySelectorAll('#menu a')].map(a => { const r = a.getBoundingClientRect(); return { text: a.textContent.trim(), w: +r.width.toFixed(1), l: +r.left.toFixed(1), r: +r.right.toFixed(1), visible: r.width > 0 && r.height > 0 }; });
       return {
         vw: window.innerWidth, cw: de.clientWidth, sw: de.scrollWidth, overflow: de.scrollWidth > de.clientWidth,
-        main, nav, deltaNav: delta(nav, main), deltaMast: delta(mast, main), deltaFooter: delta(footer, main), deltaBleed: delta(bleed, main), deltaStream: delta(streamItem, main),
+        main, nav, deltaNav: delta(nav, main), deltaBrandLeft: (brand && main) ? +(brand.left - main.left).toFixed(2) : null, deltaFooter: delta(footer, main), deltaBleed: delta(bleed, main), deltaStream: delta(streamItem, main),
         pres, navLinks,
         navFits: navLinks.every(l => l.visible && l.l >= -0.5 && l.r <= window.innerWidth + 0.5),
         hasCode: pres.length > 0,
@@ -612,10 +625,11 @@ for (const [label, url] of measurePages) {
     })()`);
     results.measurements.push({ label, width, ...m });
     if (m.overflow) errors.push(`${label}@${width}: horizontal overflow sw=${m.sw} cw=${m.cw}`);
-    for (const k of ['deltaNav', 'deltaMast', 'deltaFooter']) {
+    for (const k of ['deltaNav', 'deltaFooter']) {
       const d = m[k];
       if (d && (Math.abs(d.left) > 0.6 || Math.abs(d.right) > 0.6)) errors.push(`${label}@${width}: ${k} misaligned ${JSON.stringify(d)}`);
     }
+    if (m.deltaBrandLeft !== null && Math.abs(m.deltaBrandLeft) > 0.6) errors.push(`${label}@${width}: header brand misaligned ${m.deltaBrandLeft}`);
     for (const k of ['deltaBleed', 'deltaStream']) {
       const d = m[k];
       if (d && (Math.abs(d.left) > 0.6 || Math.abs(d.right) > 0.6)) errors.push(`${label}@${width}: ${k} misaligned ${JSON.stringify(d)}`);
@@ -643,10 +657,10 @@ results.behavior.prodHome = await evaluate(`(() => {
   const back = { pressed: chips.map(c => c.getAttribute('aria-pressed')), status: document.querySelector('#stream-status').textContent };
   const footer = document.querySelector('.site-footer').textContent.replace(/\\s+/g, ' ');
   const nav = [...document.querySelectorAll('#menu a')].map(a => a.textContent.trim());
-  const avatarEl = document.querySelector('.masthead-avatar');
+  const avatarEl = document.querySelector('.header-avatar');
   const avatar = avatarEl ? { src: avatarEl.getAttribute('src'), currentSrc: avatarEl.currentSrc, alt: avatarEl.alt, complete: avatarEl.complete, naturalWidth: avatarEl.naturalWidth, naturalHeight: avatarEl.naturalHeight } : null;
-  const socialLinks = [...document.querySelectorAll('.masthead-links a')].map(a => { const r = a.getBoundingClientRect(); const cs = getComputedStyle(a); return { text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.href, target: a.getAttribute('target'), rel: a.getAttribute('rel'), ariaLabel: a.getAttribute('aria-label'), visible: r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }; });
-  return { before, after, back, footer, nav, title: document.title, h1: document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : '', masthead: document.querySelector('.masthead').textContent.replace(/\\s+/g, ' ').trim(), avatarAlt: avatarEl ? avatarEl.alt : null, avatar, socialLinks, chipsAreButtons: chips.every(c => c.tagName === 'BUTTON' && c.type === 'button') };
+  const socialLinks = [...document.querySelectorAll('.header-social a')].map(a => { const r = a.getBoundingClientRect(); const cs = getComputedStyle(a); return { text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.href, target: a.getAttribute('target'), rel: a.getAttribute('rel'), ariaLabel: a.getAttribute('aria-label'), visible: r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }; });
+  return { before, after, back, footer, nav, title: document.title, h1: document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : '', headerBrand: document.querySelector('.header-brand') ? document.querySelector('.header-brand').textContent.replace(/\\s+/g, ' ').trim() : null, mastheadCount: document.querySelectorAll('.masthead').length, avatarAlt: avatarEl ? avatarEl.alt : null, avatar, socialLinks, chipsAreButtons: chips.every(c => c.tagName === 'BUTTON' && c.type === 'button') };
 })()`);
 if (PROD_INFO.activeSlugs.length === 0) {
   if (!results.behavior.prodHome.before.emptyVisible) errors.push('prod home: empty state not visible');
@@ -656,6 +670,9 @@ if (PROD_INFO.activeSlugs.length === 0) {
   if (results.behavior.prodHome.before.emptyVisible) errors.push('prod home: empty state visible despite active posts');
 }
 if (!results.behavior.prodHome.chipsAreButtons) errors.push('prod home: chips not buttons');
+if (!results.behavior.prodHome.headerBrand || !results.behavior.prodHome.headerBrand.includes('Teddy in the Loop') || !results.behavior.prodHome.headerBrand.includes('Human ideas. Built with AI.')) errors.push('prod home: header branding missing');
+if (results.behavior.prodHome.mastheadCount !== 0) errors.push('prod home: duplicated masthead still rendered');
+if (!results.behavior.prodHome.avatar || !results.behavior.prodHome.avatar.alt || !results.behavior.prodHome.avatar.complete || results.behavior.prodHome.avatar.naturalWidth === 0) errors.push('prod home: header avatar missing/broken');
 if (results.behavior.prodHome.after.pressed.join(',') !== 'false,false,false,true,false') errors.push('prod home: chip aria-pressed did not update: ' + results.behavior.prodHome.after.pressed.join(','));
 if (PROD_INFO.activeSlugs.length === 0 && results.behavior.prodHome.after.filterEmptyHidden !== true) errors.push('prod home: filter-empty should stay hidden when no posts exist');
 
@@ -677,7 +694,7 @@ results.behavior.feedInitial = await evaluate(`(() => {
       textMedia: !!document.querySelector('[data-format="text"] .stream-media'),
     },
     videoAutoplayAttr: document.querySelector('[data-format="video"] video').hasAttribute('autoplay'),
-    socialLinks: [...document.querySelectorAll('.masthead-links a')].map(a => { const r = a.getBoundingClientRect(); const cs = getComputedStyle(a); return { text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.href, target: a.getAttribute('target'), rel: a.getAttribute('rel'), ariaLabel: a.getAttribute('aria-label'), visible: r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }; }),
+    socialLinks: [...document.querySelectorAll('.header-social a')].map(a => { const r = a.getBoundingClientRect(); const cs = getComputedStyle(a); return { text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.href, target: a.getAttribute('target'), rel: a.getAttribute('rel'), ariaLabel: a.getAttribute('aria-label'), visible: r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }; }),
   };
 })()`);
 const feedOrder = results.behavior.feedInitial.order.map(i => i.format).join(',');
@@ -945,8 +962,10 @@ for (const [label, url] of [...articlePages, ['archived-prod', PROD + '/blogs/be
       topline: q('.article-topline') ? q('.article-topline').textContent.replace(/\\s+/g, ' ').trim() : null,
       toplineStreamHref: q('.article-topline a') ? q('.article-topline a').getAttribute('href') : null,
       articleEnd: q('.article-end') ? [...q('.article-end').querySelectorAll('a')].map(a => ({ text: a.textContent.trim(), href: a.getAttribute('href') })) : null,
-      masthead: q('.masthead') ? q('.masthead').textContent.replace(/\\s+/g, ' ').trim() : null,
-      avatar: q('.masthead-avatar') ? { src: q('.masthead-avatar').getAttribute('src'), currentSrc: q('.masthead-avatar').currentSrc, alt: q('.masthead-avatar').alt, complete: q('.masthead-avatar').complete, naturalWidth: q('.masthead-avatar').naturalWidth, naturalHeight: q('.masthead-avatar').naturalHeight } : null,
+      headerBrand: q('.header-brand') ? q('.header-brand').textContent.replace(/\\s+/g, ' ').trim() : null,
+      mastheadCount: document.querySelectorAll('.masthead').length,
+      coverHero: !!q('.d7-cover'),
+      avatar: q('.header-avatar') ? { src: q('.header-avatar').getAttribute('src'), currentSrc: q('.header-avatar').currentSrc, alt: q('.header-avatar').alt, complete: q('.header-avatar').complete, naturalWidth: q('.header-avatar').naturalWidth, naturalHeight: q('.header-avatar').naturalHeight } : null,
       format: q('.d7-article') ? q('.d7-article').dataset.format : null,
       bleed,
       proseMaxWidth: firstP ? getComputedStyle(firstP).maxWidth : null,
@@ -966,7 +985,10 @@ for (const [label, a] of Object.entries(results.behavior.articles)) {
   if (a.toplineStreamHref !== '/') errors.push(`article ${label}: topline stream href=${a.toplineStreamHref}`);
   if (!a.articleEnd || !a.articleEnd.some(x => x.href === '/') || !a.articleEnd.some(x => x.href === '/archives/')) errors.push(`article ${label}: article end links wrong ${JSON.stringify(a.articleEnd)}`);
   if (!a.disqusThread) errors.push(`article ${label}: missing disqus thread`);
-  if (!a.masthead || !a.masthead.includes('Teddy in the Loop') || !a.masthead.includes('Human ideas. Built with AI.')) errors.push(`article ${label}: masthead branding missing`);
+  if (!a.headerBrand || !a.headerBrand.includes('Teddy in the Loop') || !a.headerBrand.includes('Human ideas. Built with AI.')) errors.push(`article ${label}: header branding missing`);
+  if (!a.avatar || !a.avatar.alt || !a.avatar.complete || a.avatar.naturalWidth === 0) errors.push(`article ${label}: header avatar missing/broken`);
+  if (a.mastheadCount !== 0) errors.push(`article ${label}: duplicated masthead still rendered`);
+  if (a.coverHero) errors.push(`article ${label}: single-post cover hero still rendered`);
   if (!a.footerText.includes('沪ICP备19038610号') || !a.footerText.includes('CC-BY-ND-NC 4.0') || !a.footerText.includes('Hugo') || !a.footerText.includes('PaperMod')) errors.push(`article ${label}: footer missing required items`);
 }
 const wantBleed = { text: 1, image: 2, video: 1, interactive: 1 };
@@ -1016,9 +1038,9 @@ await open(FIX + '/', 'light');
 const mobileNav = await evaluate(`(() => {
   const links = [...document.querySelectorAll('#menu a')].map(a => { const r = a.getBoundingClientRect(); return { text: a.textContent.trim(), w: +r.width.toFixed(1), h: +r.height.toFixed(1), l: +r.left.toFixed(1), r: +r.right.toFixed(1), visible: r.width > 0 && r.height > 0 }; });
   const menu = document.querySelector('#menu').getBoundingClientRect();
-  const logo = document.querySelector('.logo').getBoundingClientRect();
+  const brand = document.querySelector('.header-brand').getBoundingClientRect();
   const toggle = document.querySelector('#theme-toggle').getBoundingClientRect();
-  return { links, menu: { l: +menu.left.toFixed(1), r: +menu.right.toFixed(1), t: +menu.top.toFixed(1) }, logo: { l: +logo.left.toFixed(1), r: +logo.right.toFixed(1), t: +logo.top.toFixed(1) }, toggle: { l: +toggle.left.toFixed(1), r: +toggle.right.toFixed(1), t: +toggle.top.toFixed(1) }, innerWidth: window.innerWidth };
+  return { links, menu: { l: +menu.left.toFixed(1), r: +menu.right.toFixed(1), t: +menu.top.toFixed(1) }, brand: { l: +brand.left.toFixed(1), r: +brand.right.toFixed(1), t: +brand.top.toFixed(1) }, toggle: { l: +toggle.left.toFixed(1), r: +toggle.right.toFixed(1), t: +toggle.top.toFixed(1) }, innerWidth: window.innerWidth };
 })()`);
 await clickSelector('#menu a[title="Blogs"]');
 await sleep(300);
@@ -1136,7 +1158,7 @@ results.summary = {
   measurements: results.measurements.length,
   overflowCount: results.measurements.filter(m => m.overflow).length,
   maxNavDelta: Math.max(...results.measurements.map(m => m.deltaNav ? Math.max(Math.abs(m.deltaNav.left), Math.abs(m.deltaNav.right)) : 0)),
-  maxMastDelta: Math.max(...results.measurements.filter(m => m.deltaMast).map(m => Math.max(Math.abs(m.deltaMast.left), Math.abs(m.deltaMast.right)))),
+  maxBrandLeftDelta: Math.max(0, ...results.measurements.filter(m => m.deltaBrandLeft !== null && m.deltaBrandLeft !== undefined).map(m => Math.abs(m.deltaBrandLeft))),
   maxFooterDelta: Math.max(...results.measurements.filter(m => m.deltaFooter).map(m => Math.max(Math.abs(m.deltaFooter.left), Math.abs(m.deltaFooter.right)))),
   maxBleedDelta: Math.max(0, ...results.measurements.filter(m => m.deltaBleed).map(m => Math.max(Math.abs(m.deltaBleed.left), Math.abs(m.deltaBleed.right)))),
   maxStreamDelta: Math.max(0, ...results.measurements.filter(m => m.deltaStream).map(m => Math.max(Math.abs(m.deltaStream.left), Math.abs(m.deltaStream.right)))),
