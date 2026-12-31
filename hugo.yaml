@@ -37,6 +37,13 @@ menu:
 
 params:
   env: production
+  analytics:
+    ga4:
+      enabled: true
+      measurementId: G-SLCK6YMRMX
+      productionHosts:
+        - teddyma.cn
+        - www.teddyma.cn
   title: Teddy in the Loop
   description: "Human ideas. Built with AI."
   keywords: [teddyma, Blog]

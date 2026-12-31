@@ -1,0 +1,166 @@
+<script>
+(function () {
+    var STORAGE_KEY = 'teddyma-analytics-consent';
+    var GA4_ID = "{{ .measurementId | safeJS }}";
+    var layer, banner, acceptBtn, rejectBtn, closeBtn, openBtn, statusEl;
+    var lastTrigger = null;
+    var scriptLoaded = false;
+
+    function getStored() {
+        try { return window.localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+    }
+
+    function setStored(value) {
+        try { window.localStorage.setItem(STORAGE_KEY, value); } catch (e) {}
+    }
+
+    function setStatus(value) {
+        if (!statusEl) return;
+        if (value === 'granted') statusEl.textContent = 'Current setting: analytics accepted.';
+        else if (value === 'denied') statusEl.textContent = 'Current setting: analytics rejected.';
+        else statusEl.textContent = 'Current setting: no choice saved.';
+    }
+
+    function disableGa(on) {
+        try { window['ga-disable-' + GA4_ID] = !!on; } catch (e) {}
+    }
+
+    function clearGaCookies() {
+        var host = window.location.hostname;
+        var parts = host.split('.');
+        var domains = [''];
+        for (var i = 0; i < parts.length - 1; i++) {
+            domains.push('; domain=.' + parts.slice(i).join('.'));
+        }
+        var cookies = document.cookie ? document.cookie.split(';') : [];
+        for (var j = 0; j < cookies.length; j++) {
+            var name = cookies[j].split('=')[0].trim();
+            if (name === '_ga' || name.indexOf('_ga_') === 0) {
+                for (var k = 0; k < domains.length; k++) {
+                    document.cookie = name + '=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + domains[k];
+                }
+            }
+        }
+    }
+
+    function loadGa() {
+        if (scriptLoaded) return;
+        scriptLoaded = true;
+        disableGa(false);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(GA4_ID);
+        script.setAttribute('data-teddy-ga4', '');
+        document.head.appendChild(script);
+    }
+
+    function stopGa() {
+        disableGa(true);
+        scriptLoaded = false;
+        var scripts = document.querySelectorAll('script[data-teddy-ga4]');
+        for (var i = scripts.length - 1; i >= 0; i--) {
+            if (scripts[i].parentNode) scripts[i].parentNode.removeChild(scripts[i]);
+        }
+        window.dataLayer = [];
+        try { delete window.gtag; } catch (e) { window.gtag = undefined; }
+        clearGaCookies();
+    }
+
+    function show(trigger) {
+        if (!layer || !banner) return;
+        lastTrigger = trigger || null;
+        setStatus(getStored());
+        layer.hidden = false;
+        banner.hidden = false;
+        document.body.classList.add('consent-visible');
+        var target = acceptBtn || banner;
+        if (target && target.focus) target.focus();
+    }
+
+    function hide(restoreFocus) {
+        if (!layer || !banner) return;
+        layer.hidden = true;
+        banner.hidden = true;
+        document.body.classList.remove('consent-visible');
+        if (restoreFocus) {
+            var target = lastTrigger || openBtn;
+            if (target && target.focus) {
+                try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+            }
+            lastTrigger = null;
+        }
+    }
+
+    function accept() {
+        setStored('granted');
+        setStatus('granted');
+        hide(true);
+        loadGa();
+    }
+
+    function reject() {
+        setStored('denied');
+        setStatus('denied');
+        hide(true);
+        stopGa();
+    }
+
+    function init() {
+        layer = document.querySelector('[data-consent-layer]');
+        banner = document.querySelector('[data-consent-banner]');
+        acceptBtn = document.querySelector('[data-consent-accept]');
+        rejectBtn = document.querySelector('[data-consent-reject]');
+        closeBtn = document.querySelector('[data-consent-close]');
+        openBtn = document.querySelector('[data-consent-open]');
+        statusEl = document.querySelector('[data-consent-status]');
+        if (!layer || !banner) return;
+        if (acceptBtn) acceptBtn.addEventListener('click', accept);
+        if (rejectBtn) rejectBtn.addEventListener('click', reject);
+        if (closeBtn) closeBtn.addEventListener('click', function () { hide(true); });
+        if (openBtn) openBtn.addEventListener('click', function () { show(openBtn); });
+        banner.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' || event.key === 'Esc') {
+                event.preventDefault();
+                hide(true);
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            var focusables = [];
+            if (closeBtn) focusables.push(closeBtn);
+            if (acceptBtn) focusables.push(acceptBtn);
+            if (rejectBtn) focusables.push(rejectBtn);
+            if (!focusables.length) return;
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === banner)) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+        var stored = getStored();
+        setStatus(stored);
+        if (stored === 'granted') {
+            hide(false);
+            loadGa();
+        } else if (stored === 'denied') {
+            hide(false);
+            disableGa(true);
+            clearGaCookies();
+        } else {
+            show(null);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

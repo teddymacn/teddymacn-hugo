@@ -1,0 +1,4 @@
+{{- $analytics := partial "analytics/config.html" . -}}
+{{- if $analytics.enabled -}}
+{{- partial "analytics/banner.html" $analytics -}}
+{{- end -}}
