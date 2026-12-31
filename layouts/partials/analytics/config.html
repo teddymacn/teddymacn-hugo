@@ -1,0 +1,10 @@
+{{- $ga4 := site.Params.analytics.ga4 | default dict -}}
+{{- $enabled := $ga4.enabled | default false -}}
+{{- $id := $ga4.measurementId | default "" -}}
+{{- $hosts := $ga4.productionHosts | default (slice) -}}
+{{- $host := "" -}}
+{{- with urls.Parse site.BaseURL -}}
+  {{- $host = .Hostname | lower -}}
+{{- end -}}
+{{- $enabled = and $enabled (hugo.IsProduction) (eq site.Params.env "production") (ne $id "") (in $hosts $host) -}}
+{{- return (dict "enabled" $enabled "measurementId" $id) -}}
