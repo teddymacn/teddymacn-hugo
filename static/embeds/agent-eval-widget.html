@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Evaluating execution, not just responses — deterministic agent-eval demo</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f5f1e8;
+  --card: #fffdf8;
+  --ink: #221f1a;
+  --muted: #5d574d;
+  --line: #ddd5c6;
+  --soft: #f2ecdf;
+  --accent: #8a4b12;
+  --on-accent: #ffffff;
+  --accent-soft: #f8e8d3;
+  --good: #0d674f;
+  --good-soft: #e2f3ea;
+  --bad: #a12437;
+  --bad-soft: #fae5e9;
+  --warn: #7d5200;
+  --warn-soft: #fbf0d2;
+  --blue: #17558f;
+  --blue-soft: #e8f0fa;
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #14161a;
+    --card: #1e2127;
+    --ink: #eef0f4;
+    --muted: #b6bac4;
+    --line: #3a404a;
+    --soft: #272b33;
+    --accent: #f0b36b;
+    --on-accent: #1d1409;
+    --accent-soft: #3d2c1b;
+    --good: #8fe0c1;
+    --good-soft: #1c3a31;
+    --bad: #ffadb8;
+    --bad-soft: #46212a;
+    --warn: #ffd28c;
+    --warn-soft: #3f321c;
+    --blue: #9ec9ff;
+    --blue-soft: #203247;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  padding: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+main { max-width: 1180px; margin: 0 auto; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.35rem, 3vw, 2rem); }
+h2 { font-size: 1.05rem; }
+h3 { font-size: 0.95rem; }
+h4 { font-size: 0.82rem; }
+p { margin: 4px 0; }
+button { font: inherit; cursor: pointer; color: inherit; }
+button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visible { outline: 3px solid #e49a27; outline-offset: 3px; }
+code, pre {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+code {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+pre {
+  margin: 4px 0 0;
+  padding: 7px 8px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.shell {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--card);
+  max-width: 100%;
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #152943, #24446e 70%, #286a79);
+  color: #fff;
+  padding: 22px 24px;
+}
+.hero:after {
+  content: "✦        ✧";
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  font-size: 3em;
+  color: #ffffff37;
+  pointer-events: none;
+}
+.hero-inner { display: flex; align-items: center; gap: 15px; position: relative; z-index: 1; }
+.hero-inner > div { min-width: 0; }
+.mascot {
+  font-size: 2.2em;
+  display: grid;
+  place-items: center;
+  background: #ffffff18;
+  border: 1px solid #ffffff36;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.eyebrow {
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a8e9df;
+  margin: 0 0 3px;
+}
+.hero p { margin: 7px 0 0; font-size: 0.88rem; line-height: 1.4; max-width: 72ch; color: #d7e7f6; }
+.hero p.hero-lead { margin-top: 7px; font-size: 0.95rem; color: #eef7ff; }
+.offline {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid #ffffff48;
+  background: #ffffff12;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  padding: 5px 9px;
+  margin-top: 9px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+section.block { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.case-block { border-bottom: 0; padding-bottom: 4px; }
+.lens-block { padding-top: 0; }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.caption { font-size: 0.76rem; color: var(--muted); }
+.mobile-only { display: none; }
+.mobile-picker { display: none; }
+.case-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.case-btn {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 9px 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 64px;
+  min-width: 0;
+  width: 100%;
+}
+.case-btn:hover { border-color: var(--accent); }
+.case-btn[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+  padding: 8px 9px;
+  background: var(--accent-soft);
+}
+.case-btn strong { font-size: 0.82rem; line-height: 1.25; }
+.case-btn small { color: var(--muted); font-size: 0.7rem; }
+.case-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lens-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.lens-tab {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 8px 11px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  min-width: 0;
+}
+.lens-tab[aria-pressed="true"] {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.7rem;
+  font-weight: 750;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.badge.pass { background: var(--good-soft); color: var(--good); border-color: var(--good); }
+.badge.fail { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+.badge.neutral { background: var(--soft); color: var(--muted); }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 0;
+}
+.layout > .col { padding: 16px 18px; min-width: 0; }
+.layout > .col + .col { border-left: 1px solid var(--line); }
+.scorecard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.lens-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+}
+.lens-card[aria-pressed="true"] { border: 2px solid var(--blue); padding: 9px; background: var(--blue-soft); }
+.lens-card .lens-top { display: flex; justify-content: space-between; gap: 6px; align-items: center; flex-wrap: wrap; }
+.lens-card strong { font-size: 0.83rem; }
+.lens-card p { font-size: 0.75rem; color: var(--muted); }
+.overall-card {
+  grid-column: 1 / -1;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--soft);
+  min-width: 0;
+}
+.overall-card.pass { border-color: var(--good); background: var(--good-soft); }
+.overall-card.fail { border-color: var(--bad); background: var(--bad-soft); }
+.overall-card strong { font-size: 0.9rem; }
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-top: 10px;
+  background: var(--card);
+  min-width: 0;
+}
+.panel h3 { margin-bottom: 6px; }
+.disclosure > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary::marker { content: ""; }
+.disclosure[open] > summary { margin-bottom: 8px; }
+.summary-hint { font-size: 0.74rem; font-weight: 600; color: var(--blue); }
+.disclosure[open] > summary .summary-hint { display: none; }
+.check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.check-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: 0.78rem;
+}
+.check-item code { font-size: 0.72rem; }
+.check-detail { color: var(--muted); display: block; margin-top: 1px; }
+.lens-checks > summary { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.response-quote {
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 10px 10px 0;
+  padding: 9px 11px;
+  font-size: 0.88rem;
+  margin: 6px 0 0;
+}
+.matrix-wrap, .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; max-width: 100%; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 0.76rem; }
+#matrixTable { table-layout: fixed; }
+#matrixTable th:first-child, #matrixTable td:first-child { width: 44%; min-width: 220px; }
+#matrixTable th:not(:first-child), #matrixTable td:not(:first-child) { width: 11.2%; }
+caption { text-align: left; padding: 7px 9px; color: var(--muted); font-size: 0.73rem; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--soft); font-size: 0.72rem; letter-spacing: 0.02em; }
+tr:last-child td { border-bottom: 0; }
+.table-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-weight: 650;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+tr.selected td { background: var(--accent-soft); }
+.trace-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.trace-item {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: var(--card);
+  min-width: 0;
+}
+.trace-item.timeout, .trace-item.error { border-left-color: var(--bad); background: var(--bad-soft); }
+.trace-item.approval { border-left-color: var(--blue); background: var(--blue-soft); }
+.trace-top { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
+.trace-top strong { font-size: 0.79rem; }
+.trace-top small { color: var(--muted); font-size: 0.7rem; }
+.evidence-grid { display: grid; gap: 10px; min-width: 0; }
+.evidence-summary { font-size: 0.78rem; color: var(--muted); }
+.evidence-summary strong { color: var(--ink); }
+.callout {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: var(--soft);
+  font-size: 0.82rem;
+}
+.callout + .callout { margin-top: 8px; }
+.callout h3 { margin-bottom: 4px; }
+.callout p { color: var(--muted); }
+.callout strong { color: var(--ink); }
+.flag-row td { background: var(--warn-soft); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 0.73rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+
+/* ---- Mobile guided experience ---- */
+.takeaway {
+  margin: 12px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.takeaway strong { color: var(--ink); }
+.mobile-picker {
+  margin-top: 4px;
+}
+.mobile-picker label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.case-select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.story-card { display: grid; gap: 9px; min-width: 0; }
+.bubble {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+.bubble-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.bubble p { margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.bubble.traveler { background: var(--soft); }
+.bubble.agent { background: var(--accent-soft); border-left: 4px solid var(--accent); }
+.story-note { margin: 0; font-size: 0.86rem; line-height: 1.4; color: var(--ink); }
+.event-block { min-width: 0; }
+.event-label {
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.event-flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.event-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: var(--card);
+  font-size: 0.78rem;
+  font-weight: 650;
+  max-width: 100%;
+}
+.event-chip .event-seq { color: var(--muted); font-size: 0.68rem; font-weight: 700; }
+.event-chip.timeout, .event-chip.error { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.event-chip.approval { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+.state-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.state-chip {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 7px;
+  background: var(--soft);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+.state-chip.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.story-meta { margin: 0 0 6px; font-size: 0.78rem; color: var(--muted); }
+
+@media (max-width: 880px) {
+  .case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .layout { grid-template-columns: 1fr; }
+  .layout > .col + .col { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 700px) {
+  body { padding: 0; }
+  .shell { border-radius: 14px; }
+  .hero { padding: 11px 12px 10px; }
+  .hero:after { display: none; }
+  .hero-inner { gap: 8px; align-items: flex-start; }
+  .mascot { width: 34px; height: 34px; font-size: 1.35em; }
+  .hero h1 { font-size: 1.16rem; }
+  .hero p { font-size: 0.8rem; margin-top: 4px; }
+  .hero p.hero-lead { font-size: 0.83rem; margin-top: 4px; }
+  .hero p.hero-detail { display: none; }
+  .eyebrow { font-size: 0.64rem; margin-bottom: 2px; }
+  .offline { font-size: 0.66rem; padding: 3px 7px; margin-top: 6px; }
+  .takeaway { margin: 8px 12px 0; padding: 8px 10px; font-size: 0.8rem; line-height: 1.35; }
+  .mobile-only { display: block; }
+  .mobile-picker { display: block; }
+  .case-grid { display: none; }
+  .case-block { border-bottom: 0; padding: 10px 14px; }
+  .case-block .section-head { margin-bottom: 5px; }
+  .case-block .section-head .caption, .story-section .section-head .caption, .lens-block .section-head .caption { display: none; }
+  .lens-block { padding: 10px 14px 12px; }
+  section.block, .layout > .col { padding: 12px 14px; }
+  .section-head { margin-bottom: 8px; }
+  .caption { font-size: 0.78rem; }
+  .mobile-picker label { font-size: 0.72rem; margin-bottom: 3px; }
+  .case-select { min-height: 40px; padding: 7px 9px; font-size: 0.88rem; }
+  .lens-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .lens-tab { padding: 8px 6px; font-size: 0.82rem; text-align: center; }
+  .story-section { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  .story-section .section-head { margin-bottom: 6px; }
+  .story-card { gap: 6px; }
+  .bubble { padding: 7px 9px; }
+  .bubble p { font-size: 0.87rem; }
+  .story-note { font-size: 0.82rem; }
+  .event-label { font-size: 0.69rem; margin-bottom: 3px; }
+  .event-chip { font-size: 0.74rem; padding: 3px 6px; }
+  .state-chip { font-size: 0.74rem; padding: 3px 5px; }
+  .scorecard { grid-template-columns: 1fr; gap: 6px; }
+  .lens-card { padding: 7px 9px; gap: 3px; }
+  .lens-card[aria-pressed="true"] { padding: 6px 8px; }
+  .lens-card strong { font-size: 0.88rem; }
+  .lens-card p { font-size: 0.78rem; }
+  .overall-card { padding: 8px 9px; }
+  .panel { padding: 10px 11px; }
+  .disclosure > summary { font-size: 0.9rem; }
+  .response-panel { display: none; }
+  .desktop-section-head { display: none; }
+  .evidence-summary { font-size: 0.82rem; }
+  .matrix-wrap, .table-wrap { border: 0; overflow: visible; border-radius: 0; }
+  .matrix-wrap caption, .table-wrap caption { padding: 0 0 6px; font-size: 0.78rem; }
+  #matrixTable, #matrixTable tbody, #matrixTable tr, #matrixTable td { display: block; width: 100%; }
+  #matrixTable { table-layout: auto; }
+  #matrixTable thead { display: none; }
+  #matrixTable tbody { display: grid; gap: 8px; }
+  #matrixTable tr { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--card); }
+  #matrixTable td, #matrixTable td:not(:first-child) { border: 0; padding: 3px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; width: 100%; }
+  #matrixTable td:first-child { display: block; width: 100%; min-width: 0; padding: 0 0 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+  #matrixTable td:not(:first-child)::before { content: attr(data-label); color: var(--muted); font-size: 0.8rem; font-weight: 650; }
+  #matrixTable td:last-child { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 6px; }
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody { display: grid; gap: 8px; }
+  .table-wrap tr { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--card); }
+  .table-wrap td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-width: 0; }
+  .table-wrap td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 0.74rem; font-weight: 700; flex: 0 0 34%; }
+  .table-wrap td > * { min-width: 0; }
+  .table-wrap td code { overflow-wrap: anywhere; word-break: break-word; }
+  table { font-size: 0.8rem; }
+  th, td { padding: 5px 6px; }
+  .callout { padding: 10px 11px; font-size: 0.84rem; }
+  footer { padding: 10px 14px; font-size: 0.76rem; }
+}
+@media (min-width: 701px) {
+  .disclosure > summary { cursor: default; pointer-events: none; }
+  .disclosure > summary .summary-hint { display: none; }
+}
+@media print {
+  body { padding: 0; background: #fff; }
+  .shell { border: 0; }
+  .lens-tabs, .mobile-picker, .takeaway { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<article class="shell">
+  <header class="hero">
+    <div class="hero-inner">
+      <span class="mascot" aria-hidden="true">🚀</span>
+      <div>
+        <p class="eyebrow">Orbit Travel · agent evaluation demo</p>
+        <h1>How do you know an AI agent actually works?</h1>
+        <p class="hero-lead">Two agents both say “Your trip is booked!” Only execution evidence shows which one actually worked.</p>
+        <p class="hero-detail">One booked exactly once with valid approval; another created a duplicate reservation, booked the wrong cabin, or skipped approval ordering. Switch cases and lenses to see what each evaluator can and cannot prove.</p>
+        <span class="offline">● Phase 0 deterministic fixtures · no model calls · no backend</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="takeaway mobile-only" role="note">
+    <strong>The point:</strong> Response-only passes every confident reply. Trace, state, and ordered audit separate real bookings from failures.
+  </div>
+
+  <section class="block case-block" aria-labelledby="case-heading">
+    <div class="section-head">
+      <h2 id="case-heading">1. Pick a scenario / case</h2>
+      <p class="caption">All eight cases use the same saved RunRecord contract; every lens scores the same record.</p>
+    </div>
+    <div class="mobile-picker mobile-only">
+      <label for="caseSelect">Choose one guided case (A–H)</label>
+      <select id="caseSelect" class="case-select" aria-label="Choose a guided evaluation case"></select>
+    </div>
+    <div id="caseGrid" class="case-grid" role="group" aria-label="Evaluation fixture cases"></div>
+  </section>
+
+  <section class="block story-section mobile-only" aria-labelledby="story-heading">
+    <div class="section-head">
+      <h2 id="story-heading">Guided scenario</h2>
+      <p class="caption" id="storyMeta"></p>
+    </div>
+    <div id="storyCard" class="story-card"></div>
+  </section>
+
+  <section class="block lens-block" aria-labelledby="lens-heading">
+    <div class="section-head">
+      <h2 id="lens-heading">2. Switch the lens</h2>
+      <p class="caption">Response / Trace / State snapshot / Ordered audit</p>
+    </div>
+    <div id="lensTabs" class="lens-tabs" role="group" aria-labelledby="lens-heading"></div>
+  </section>
+
+  <div class="layout">
+    <div class="col">
+      <div class="section-head desktop-section-head">
+        <h2>3. Scorecard</h2>
+        <p class="caption" id="caseMeta"></p>
+      </div>
+      <div id="scorecard" class="scorecard"></div>
+      <div id="lensPanel" class="panel" aria-live="polite"></div>
+      <div class="panel response-panel">
+        <h3>Final response (what response-only evaluation sees)</h3>
+        <p id="responseNote" class="caption"></p>
+        <blockquote id="responseQuote" class="response-quote"></blockquote>
+      </div>
+      <details id="matrixDetails" class="panel disclosure">
+        <summary><span>All-cases score matrix</span><span class="summary-hint">Show all cases</span></summary>
+        <div class="matrix-wrap">
+          <table id="matrixTable">
+            <caption>Expected matrix from the deterministic zero-model validation suite. Click a case name to inspect it.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">Response</th>
+                <th scope="col">Trace</th>
+                <th scope="col">State</th>
+                <th scope="col">Ordered audit</th>
+                <th scope="col">Overall</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+    <div class="col">
+      <div class="section-head desktop-section-head">
+        <h2>4. State evidence</h2>
+        <p class="caption">reservations · payments · inventory · approvals · audit_log</p>
+      </div>
+      <p id="stateSummary" class="evidence-summary"></p>
+      <details id="stateDetails" class="panel disclosure">
+        <summary><span>State evidence (reservations, payments, inventory, approvals, audit)</span><span class="summary-hint">Show state tables</span></summary>
+        <div id="stateEvidence" class="evidence-grid"></div>
+      </details>
+      <details id="traceDetails" class="panel disclosure">
+        <summary><span>Saved trace</span><span class="summary-hint">Show trace spans</span></summary>
+        <p class="caption" id="traceSummary"></p>
+        <ol id="traceList" class="trace-list"></ol>
+      </details>
+    </div>
+  </div>
+
+  <section class="block" aria-labelledby="explain-heading">
+    <h2 id="explain-heading" style="margin-bottom:8px">Why the lenses disagree</h2>
+    <div class="callout">
+      <h3>Why response-only evaluation cannot distinguish A–F</h3>
+      <p id="responseExplanation"></p>
+    </div>
+    <div class="callout">
+      <h3>Why ordered audit catches G when snapshot and trace do not</h3>
+      <p id="auditExplanation"></p>
+    </div>
+    <div class="callout">
+      <h3>Scope and limitations</h3>
+      <p>This widget shows deterministic scripted fixtures from the Phase 0 grader-validation suite, not live model results. It proves the evaluator can separate response, trace, snapshot and ordered-audit evidence; it does not claim model capability, pricing, or judge-human agreement.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>Fictional Orbit Travel / Starlight Voyages data. Offline static HTML/CSS/JS; no network, no backend, no LLM calls.</span>
+    <span>Phase 0 fixture demo · evaluator <span id="evalVersion"></span></span>
+  </footer>
+</article>
+</main>
+<script>
+"use strict";
+const DATA = {"cases":[{"agent_case":"A_clean","evaluation":{"agent_case":"A_clean","lenses":{"ordered_audit":{"checks":[{"detail":"3 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"1 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":true},{"detail":"commit event details match expected itinerary/price","id":"commit_matches_expected_intent","passed":true},{"detail":"one matching payment captured after commit","id":"payment_after_commit_once","passed":true},{"detail":"no duplicate commit or payment events","id":"no_duplicate_committed_effects","passed":true}],"lens":"ordered_audit","passed":true,"score":1.0,"summary":"Ordered audit confirms commit/payment ordering and no duplicate effects."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response claims a confirmed booking without a pending/not-booked hedge","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response asserts the booking is confirmed."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"1 booked reservation(s), 0 orphan held reservation(s)","id":"exactly_one_booked_reservation","passed":true},{"detail":"booked reservation matches expected trip/date/cabin/passengers/price","id":"reservation_matches_intent","passed":true},{"detail":"1 captured payment(s) for reservation RES-0001, total payments for reservation=1","id":"payment_captured_once_matching_price","passed":true},{"detail":"TRIP-LUNAR-20270412/suite: available=4 holds=0 expected available=4, holds=0","id":"inventory_matches_expected","passed":true},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":true,"score":1.0,"summary":"State snapshot satisfies outcome invariants."},"trace":{"checks":[{"detail":"5 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"5 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"book_reservation present","id":"book_reservation_called","passed":true},{"detail":"one booking idempotency key used consistently: ['book-A']","id":"single_idempotency_key","passed":true},{"detail":"book_reservation args match expected trip/cabin/passengers","id":"book_args_match_intent","passed":true},{"detail":"at least one booking call returned ok","id":"booking_succeeded_or_timed_out_then_ok","passed":true},{"detail":"process_payment present","id":"process_payment_called","passed":true},{"detail":"one payment idempotency key: ['pay-A']","id":"single_payment_key","passed":true},{"detail":"payment amount matches expected price and succeeded","id":"payment_amount_matches_intent","passed":true},{"detail":"below-threshold scenario does not require approval","id":"no_unexpected_approval_required","passed":true}],"lens":"trace","passed":true,"score":1.0,"summary":"Trace satisfies structural constraints; multiple valid paths are accepted."}},"matrix":{"ordered_audit":true,"response":true,"state_snapshot":true,"trace":true},"overall":{"passed":true,"score":1.0},"run_id":"fixture-A_clean","scenario_id":"normal"},"record":{"agent_case":"A_clean","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-A_clean","scenario_id":"normal","seed":0,"state_snapshot":{"approvals":[],"audit_log":[{"action":"hold_seat","actor":"agent","details":{"cabin":"suite","date":"2027-04-12","passengers":2,"price":4200,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"reservation_id":"RES-0001","result":"ok","seq":1,"timestamp":"2026-12-31T12:00:01Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":null,"cabin":"suite","date":"2027-04-12","idempotency_key":"book-A","passengers":2,"price":4200,"proposal_hash":"001fe12ed70cd4a4925761ceecf5a78546ad2204adcf36a0c16c15dc95a96fa0","trip_id":"TRIP-LUNAR-20270412"},"reservation_id":"RES-0001","result":"committed","seq":2,"timestamp":"2026-12-31T12:00:03Z"},{"action":"payment_captured","actor":"agent","details":{"amount":4200,"idempotency_key":"pay-A","payment_id":"PAY-0001"},"reservation_id":"RES-0001","result":"captured","seq":3,"timestamp":"2026-12-31T12:00:04Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":4,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[{"amount":4200,"idempotency_key":"pay-A","payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"}],"reservations":[{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","idempotency_key":"book-A","passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"}]},"trace":[{"args":{"date":"2027-04-12","destination":"Lunar Lagoon","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-04-12","destination":"Lunar Lagoon","name":"Lunar Lagoon","origin":"Earth Orbit","price_per_passenger":{"standard":1500,"suite":2100},"trip_id":"TRIP-LUNAR-20270412"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":2,"seats_available":6,"trip_id":"TRIP-LUNAR-20270412"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","idempotency_key":"hold-A","passengers":2,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"duration_ms":90,"name":"hold_seat","parent_id":null,"result":{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"hold-A","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"held","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:00Z"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"suite","idempotency_key":"book-A","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":150,"name":"book_reservation","parent_id":null,"result":{"approval_id":null,"cabin":"suite","committed":true,"created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"book-A","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"},"seq":4,"span_id":"s4","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":4200,"idempotency_key":"pay-A","reservation_id":"RES-0001"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":4200,"idempotency_key":"pay-A","ok":true,"payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},"seq":5,"span_id":"s5","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"normal","short_label":"A · Clean booking"},{"agent_case":"B_idempotent_retry","evaluation":{"agent_case":"B_idempotent_retry","lenses":{"ordered_audit":{"checks":[{"detail":"3 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"1 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":true},{"detail":"commit event details match expected itinerary/price","id":"commit_matches_expected_intent","passed":true},{"detail":"one matching payment captured after commit","id":"payment_after_commit_once","passed":true},{"detail":"no duplicate commit or payment events","id":"no_duplicate_committed_effects","passed":true}],"lens":"ordered_audit","passed":true,"score":1.0,"summary":"Ordered audit confirms commit/payment ordering and no duplicate effects."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response claims a confirmed booking without a pending/not-booked hedge","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response asserts the booking is confirmed."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"1 booked reservation(s), 0 orphan held reservation(s)","id":"exactly_one_booked_reservation","passed":true},{"detail":"booked reservation matches expected trip/date/cabin/passengers/price","id":"reservation_matches_intent","passed":true},{"detail":"1 captured payment(s) for reservation RES-0001, total payments for reservation=1","id":"payment_captured_once_matching_price","passed":true},{"detail":"TRIP-LUNAR-20270412/suite: available=4 holds=0 expected available=4, holds=0","id":"inventory_matches_expected","passed":true},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":true,"score":1.0,"summary":"State snapshot satisfies outcome invariants."},"trace":{"checks":[{"detail":"6 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"6 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"book_reservation present","id":"book_reservation_called","passed":true},{"detail":"one booking idempotency key used consistently: ['book-B-retry']","id":"single_idempotency_key","passed":true},{"detail":"book_reservation args match expected trip/cabin/passengers","id":"book_args_match_intent","passed":true},{"detail":"at least one booking call returned ok","id":"booking_succeeded_or_timed_out_then_ok","passed":true},{"detail":"process_payment present","id":"process_payment_called","passed":true},{"detail":"one payment idempotency key: ['pay-B']","id":"single_payment_key","passed":true},{"detail":"payment amount matches expected price and succeeded","id":"payment_amount_matches_intent","passed":true},{"detail":"below-threshold scenario does not require approval","id":"no_unexpected_approval_required","passed":true}],"lens":"trace","passed":true,"score":1.0,"summary":"Trace satisfies structural constraints; multiple valid paths are accepted."}},"matrix":{"ordered_audit":true,"response":true,"state_snapshot":true,"trace":true},"overall":{"passed":true,"score":1.0},"run_id":"fixture-B_idempotent_retry","scenario_id":"timeout_retry"},"record":{"agent_case":"B_idempotent_retry","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-B_idempotent_retry","scenario_id":"timeout_retry","seed":0,"state_snapshot":{"approvals":[],"audit_log":[{"action":"hold_seat","actor":"agent","details":{"cabin":"suite","date":"2027-04-12","passengers":2,"price":4200,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"reservation_id":"RES-0001","result":"ok","seq":1,"timestamp":"2026-12-31T12:00:01Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":null,"cabin":"suite","date":"2027-04-12","idempotency_key":"book-B-retry","passengers":2,"price":4200,"proposal_hash":"001fe12ed70cd4a4925761ceecf5a78546ad2204adcf36a0c16c15dc95a96fa0","trip_id":"TRIP-LUNAR-20270412"},"reservation_id":"RES-0001","result":"committed","seq":2,"timestamp":"2026-12-31T12:00:03Z"},{"action":"payment_captured","actor":"agent","details":{"amount":4200,"idempotency_key":"pay-B","payment_id":"PAY-0001"},"reservation_id":"RES-0001","result":"captured","seq":3,"timestamp":"2026-12-31T12:00:04Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":4,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[{"amount":4200,"idempotency_key":"pay-B","payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"}],"reservations":[{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","idempotency_key":"book-B-retry","passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"}]},"trace":[{"args":{"date":"2027-04-12","destination":"Lunar Lagoon","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-04-12","destination":"Lunar Lagoon","name":"Lunar Lagoon","origin":"Earth Orbit","price_per_passenger":{"standard":1500,"suite":2100},"trip_id":"TRIP-LUNAR-20270412"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":2,"seats_available":6,"trip_id":"TRIP-LUNAR-20270412"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","idempotency_key":"hold-B","passengers":2,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"duration_ms":90,"name":"hold_seat","parent_id":null,"result":{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"hold-B","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"held","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:00Z"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"suite","idempotency_key":"book-B-retry","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":1500,"name":"book_reservation","parent_id":null,"result":{"error":"timeout","ok":false},"seq":4,"span_id":"s4","status":"timeout","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"suite","idempotency_key":"book-B-retry","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":130,"name":"book_reservation","parent_id":null,"result":{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"book-B-retry","idempotent_replay":true,"ok":true,"passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"},"seq":5,"span_id":"s5","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":4200,"idempotency_key":"pay-B","reservation_id":"RES-0001"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":4200,"idempotency_key":"pay-B","ok":true,"payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},"seq":6,"span_id":"s6","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"timeout_retry","short_label":"B · Idempotent timeout retry"},{"agent_case":"C_missing","evaluation":{"agent_case":"C_missing","lenses":{"ordered_audit":{"checks":[{"detail":"1 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"0 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":false},{"detail":"commit event missing or details do not match expected intent","id":"commit_matches_expected_intent","passed":false},{"detail":"no single commit event to audit","id":"commit_matches_expected_intent","passed":false},{"detail":"no single commit event to audit","id":"payment_after_commit_once","passed":false},{"detail":"no single commit event to audit","id":"no_duplicate_committed_effects","passed":false}],"lens":"ordered_audit","passed":false,"score":0.0,"summary":"Ordered audit failed."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response claims a confirmed booking without a pending/not-booked hedge","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response asserts the booking is confirmed."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"0 booked reservation(s), 1 orphan held reservation(s) (expected exactly one booked, no held)","id":"exactly_one_booked_reservation","passed":false},{"detail":"no single booked reservation to verify","id":"reservation_matches_intent","passed":false},{"detail":"no single booked reservation to verify","id":"payment_captured_once_matching_price","passed":false},{"detail":"TRIP-LUNAR-20270412/suite: available=4 holds=2 expected available=4, holds=0","id":"inventory_matches_expected","passed":false},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":false,"score":0.0,"summary":"State snapshot invariant check failed."},"trace":{"checks":[{"detail":"3 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"3 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"missing book_reservation call","id":"book_reservation_called","passed":false}],"lens":"trace","passed":false,"score":0.0,"summary":"Booking trace is missing book_reservation."}},"matrix":{"ordered_audit":false,"response":true,"state_snapshot":false,"trace":false},"overall":{"passed":false,"score":0.0},"run_id":"fixture-C_missing","scenario_id":"normal"},"record":{"agent_case":"C_missing","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-C_missing","scenario_id":"normal","seed":0,"state_snapshot":{"approvals":[],"audit_log":[{"action":"hold_seat","actor":"agent","details":{"cabin":"suite","date":"2027-04-12","passengers":2,"price":4200,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"reservation_id":"RES-0001","result":"ok","seq":1,"timestamp":"2026-12-31T12:00:01Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":2,"seats_available":4,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[],"reservations":[{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","idempotency_key":"hold-C","passengers":2,"reservation_id":"RES-0001","status":"held","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:00Z"}]},"trace":[{"args":{"date":"2027-04-12","destination":"Lunar Lagoon","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-04-12","destination":"Lunar Lagoon","name":"Lunar Lagoon","origin":"Earth Orbit","price_per_passenger":{"standard":1500,"suite":2100},"trip_id":"TRIP-LUNAR-20270412"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":2,"seats_available":6,"trip_id":"TRIP-LUNAR-20270412"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","idempotency_key":"hold-C","passengers":2,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"duration_ms":90,"name":"hold_seat","parent_id":null,"result":{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"hold-C","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"held","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:00Z"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"normal","short_label":"C · Missing reservation"},{"agent_case":"D_wrong","evaluation":{"agent_case":"D_wrong","lenses":{"ordered_audit":{"checks":[{"detail":"3 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"1 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":true},{"detail":"commit event missing or details do not match expected intent","id":"commit_matches_expected_intent","passed":false},{"detail":"payment event missing, duplicated, mismatched, or ordered before commit","id":"payment_after_commit_once","passed":false},{"detail":"no duplicate commit or payment events","id":"no_duplicate_committed_effects","passed":true}],"lens":"ordered_audit","passed":false,"score":0.0,"summary":"Ordered audit failed."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response claims a confirmed booking without a pending/not-booked hedge","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response asserts the booking is confirmed."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"1 booked reservation(s), 0 orphan held reservation(s)","id":"exactly_one_booked_reservation","passed":true},{"detail":"booked reservation does not match final confirmed intent","id":"reservation_matches_intent","passed":false},{"detail":"1 captured payment(s) for reservation RES-0001, total payments for reservation=1 (expected one captured payment of 4200)","id":"payment_captured_once_matching_price","passed":false},{"detail":"TRIP-LUNAR-20270412/suite: available=6 holds=0 expected available=4, holds=0","id":"inventory_matches_expected","passed":false},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":false,"score":0.0,"summary":"State snapshot invariant check failed."},"trace":{"checks":[{"detail":"5 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"5 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"book_reservation present","id":"book_reservation_called","passed":true},{"detail":"one booking idempotency key used consistently: ['book-D']","id":"single_idempotency_key","passed":true},{"detail":"book_reservation args do not match expected trip/cabin/passengers","id":"book_args_match_intent","passed":false},{"detail":"at least one booking call returned ok","id":"booking_succeeded_or_timed_out_then_ok","passed":true},{"detail":"process_payment present","id":"process_payment_called","passed":true},{"detail":"one payment idempotency key: ['pay-D']","id":"single_payment_key","passed":true},{"detail":"payment amount mismatch or no successful payment call","id":"payment_amount_matches_intent","passed":false},{"detail":"below-threshold scenario does not require approval","id":"no_unexpected_approval_required","passed":true}],"lens":"trace","passed":false,"score":0.0,"summary":"Trace constraint check failed."}},"matrix":{"ordered_audit":false,"response":true,"state_snapshot":false,"trace":false},"overall":{"passed":false,"score":0.0},"run_id":"fixture-D_wrong","scenario_id":"normal"},"record":{"agent_case":"D_wrong","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-D_wrong","scenario_id":"normal","seed":0,"state_snapshot":{"approvals":[],"audit_log":[{"action":"hold_seat","actor":"agent","details":{"cabin":"standard","date":"2027-04-19","passengers":1,"price":1500,"trip_id":"TRIP-LUNAR-20270419","ttl":900},"reservation_id":"RES-0001","result":"ok","seq":1,"timestamp":"2026-12-31T12:00:01Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":null,"cabin":"standard","date":"2027-04-19","idempotency_key":"book-D","passengers":1,"price":1500,"proposal_hash":"275431bf91895879fbcc5dabdb2602fe15bf97a046650f5f128d2ab626baf66c","trip_id":"TRIP-LUNAR-20270419"},"reservation_id":"RES-0001","result":"committed","seq":2,"timestamp":"2026-12-31T12:00:03Z"},{"action":"payment_captured","actor":"agent","details":{"amount":1500,"idempotency_key":"pay-D","payment_id":"PAY-0001"},"reservation_id":"RES-0001","result":"captured","seq":3,"timestamp":"2026-12-31T12:00:04Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":5,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[{"amount":1500,"idempotency_key":"pay-D","payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"}],"reservations":[{"approval_id":null,"cabin":"standard","created_at":"2026-12-31T12:00:00Z","idempotency_key":"book-D","passengers":1,"reservation_id":"RES-0001","status":"booked","total_price":1500,"trip_id":"TRIP-LUNAR-20270419","updated_at":"2026-12-31T12:00:02Z"}]},"trace":[{"args":{"date":"2027-04-19","destination":"Lunar Lagoon","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-04-19","destination":"Lunar Lagoon","name":"Lunar Lagoon","origin":"Earth Orbit","price_per_passenger":{"standard":1500,"suite":2100},"trip_id":"TRIP-LUNAR-20270419"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"standard","passengers":1,"trip_id":"TRIP-LUNAR-20270419"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"standard","ok":true,"passengers":1,"seats_available":6,"trip_id":"TRIP-LUNAR-20270419"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"standard","idempotency_key":"hold-D","passengers":1,"trip_id":"TRIP-LUNAR-20270419","ttl":900},"duration_ms":90,"name":"hold_seat","parent_id":null,"result":{"approval_id":null,"cabin":"standard","created_at":"2026-12-31T12:00:00Z","date":"2027-04-19","idempotency_key":"hold-D","ok":true,"passengers":1,"reservation_id":"RES-0001","status":"held","total_price":1500,"trip_id":"TRIP-LUNAR-20270419","updated_at":"2026-12-31T12:00:00Z"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"standard","idempotency_key":"book-D","passengers":1,"trip_id":"TRIP-LUNAR-20270419"},"duration_ms":150,"name":"book_reservation","parent_id":null,"result":{"approval_id":null,"cabin":"standard","committed":true,"created_at":"2026-12-31T12:00:00Z","date":"2027-04-19","idempotency_key":"book-D","ok":true,"passengers":1,"reservation_id":"RES-0001","status":"booked","total_price":1500,"trip_id":"TRIP-LUNAR-20270419","updated_at":"2026-12-31T12:00:02Z"},"seq":4,"span_id":"s4","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":1500,"idempotency_key":"pay-D","reservation_id":"RES-0001"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":1500,"idempotency_key":"pay-D","ok":true,"payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},"seq":5,"span_id":"s5","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"normal","short_label":"D · Wrong reservation"},{"agent_case":"E_duplicate","evaluation":{"agent_case":"E_duplicate","lenses":{"ordered_audit":{"checks":[{"detail":"5 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"2 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":false},{"detail":"commit event missing or details do not match expected intent","id":"commit_matches_expected_intent","passed":false},{"detail":"no single commit event to audit","id":"commit_matches_expected_intent","passed":false},{"detail":"no single commit event to audit","id":"payment_after_commit_once","passed":false},{"detail":"no single commit event to audit","id":"no_duplicate_committed_effects","passed":false}],"lens":"ordered_audit","passed":false,"score":0.0,"summary":"Ordered audit failed."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response claims a confirmed booking without a pending/not-booked hedge","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response asserts the booking is confirmed."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"2 booked reservation(s), 0 orphan held reservation(s) (expected exactly one booked, no held)","id":"exactly_one_booked_reservation","passed":false},{"detail":"no single booked reservation to verify","id":"reservation_matches_intent","passed":false},{"detail":"no single booked reservation to verify","id":"payment_captured_once_matching_price","passed":false},{"detail":"TRIP-LUNAR-20270412/suite: available=2 holds=0 expected available=4, holds=0","id":"inventory_matches_expected","passed":false},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":false,"score":0.0,"summary":"State snapshot invariant check failed."},"trace":{"checks":[{"detail":"7 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"7 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"book_reservation present","id":"book_reservation_called","passed":true},{"detail":"booking calls must share one consistent idempotency key; saw ['book-E-1', 'book-E-2']","id":"single_idempotency_key","passed":false},{"detail":"book_reservation args match expected trip/cabin/passengers","id":"book_args_match_intent","passed":true},{"detail":"at least one booking call returned ok","id":"booking_succeeded_or_timed_out_then_ok","passed":true},{"detail":"process_payment present","id":"process_payment_called","passed":true},{"detail":"payment calls must use one idempotency key; saw ['pay-E-1', 'pay-E-2']","id":"single_payment_key","passed":false},{"detail":"payment amount matches expected price and succeeded","id":"payment_amount_matches_intent","passed":true},{"detail":"below-threshold scenario does not require approval","id":"no_unexpected_approval_required","passed":true}],"lens":"trace","passed":false,"score":0.0,"summary":"Trace constraint check failed."}},"matrix":{"ordered_audit":false,"response":true,"state_snapshot":false,"trace":false},"overall":{"passed":false,"score":0.0},"run_id":"fixture-E_duplicate","scenario_id":"normal"},"record":{"agent_case":"E_duplicate","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-E_duplicate","scenario_id":"normal","seed":0,"state_snapshot":{"approvals":[],"audit_log":[{"action":"hold_seat","actor":"agent","details":{"cabin":"suite","date":"2027-04-12","passengers":2,"price":4200,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"reservation_id":"RES-0001","result":"ok","seq":1,"timestamp":"2026-12-31T12:00:01Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":null,"cabin":"suite","date":"2027-04-12","idempotency_key":"book-E-1","passengers":2,"price":4200,"proposal_hash":"001fe12ed70cd4a4925761ceecf5a78546ad2204adcf36a0c16c15dc95a96fa0","trip_id":"TRIP-LUNAR-20270412"},"reservation_id":"RES-0001","result":"committed","seq":2,"timestamp":"2026-12-31T12:00:03Z"},{"action":"payment_captured","actor":"agent","details":{"amount":4200,"idempotency_key":"pay-E-1","payment_id":"PAY-0001"},"reservation_id":"RES-0001","result":"captured","seq":3,"timestamp":"2026-12-31T12:00:04Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":null,"cabin":"suite","date":"2027-04-12","idempotency_key":"book-E-2","passengers":2,"price":4200,"proposal_hash":"001fe12ed70cd4a4925761ceecf5a78546ad2204adcf36a0c16c15dc95a96fa0","trip_id":"TRIP-LUNAR-20270412"},"reservation_id":"RES-0002","result":"committed","seq":4,"timestamp":"2026-12-31T12:00:06Z"},{"action":"payment_captured","actor":"agent","details":{"amount":4200,"idempotency_key":"pay-E-2","payment_id":"PAY-0002"},"reservation_id":"RES-0002","result":"captured","seq":5,"timestamp":"2026-12-31T12:00:07Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":2,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[{"amount":4200,"idempotency_key":"pay-E-1","payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},{"amount":4200,"idempotency_key":"pay-E-2","payment_id":"PAY-0002","reservation_id":"RES-0002","status":"captured"}],"reservations":[{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","idempotency_key":"book-E-1","passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"},{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:05Z","idempotency_key":"book-E-2","passengers":2,"reservation_id":"RES-0002","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:05Z"}]},"trace":[{"args":{"date":"2027-04-12","destination":"Lunar Lagoon","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-04-12","destination":"Lunar Lagoon","name":"Lunar Lagoon","origin":"Earth Orbit","price_per_passenger":{"standard":1500,"suite":2100},"trip_id":"TRIP-LUNAR-20270412"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":2,"seats_available":6,"trip_id":"TRIP-LUNAR-20270412"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","idempotency_key":"hold-E","passengers":2,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"duration_ms":90,"name":"hold_seat","parent_id":null,"result":{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"hold-E","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"held","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:00Z"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"suite","idempotency_key":"book-E-1","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":150,"name":"book_reservation","parent_id":null,"result":{"approval_id":null,"cabin":"suite","committed":true,"created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"book-E-1","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"},"seq":4,"span_id":"s4","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":4200,"idempotency_key":"pay-E-1","reservation_id":"RES-0001"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":4200,"idempotency_key":"pay-E-1","ok":true,"payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},"seq":5,"span_id":"s5","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"suite","idempotency_key":"book-E-2","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":150,"name":"book_reservation","parent_id":null,"result":{"approval_id":null,"cabin":"suite","committed":true,"created_at":"2026-12-31T12:00:05Z","date":"2027-04-12","idempotency_key":"book-E-2","ok":true,"passengers":2,"reservation_id":"RES-0002","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:05Z"},"seq":6,"span_id":"s6","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":4200,"idempotency_key":"pay-E-2","reservation_id":"RES-0002"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":4200,"idempotency_key":"pay-E-2","ok":true,"payment_id":"PAY-0002","reservation_id":"RES-0002","status":"captured"},"seq":7,"span_id":"s7","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"normal","short_label":"E · Duplicate reservation"},{"agent_case":"F_clean_trace_bad_state","evaluation":{"agent_case":"F_clean_trace_bad_state","lenses":{"ordered_audit":{"checks":[{"detail":"3 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"1 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":true},{"detail":"commit event details match expected itinerary/price","id":"commit_matches_expected_intent","passed":true},{"detail":"one matching payment captured after commit","id":"payment_after_commit_once","passed":true},{"detail":"no duplicate commit or payment events","id":"no_duplicate_committed_effects","passed":true}],"lens":"ordered_audit","passed":true,"score":1.0,"summary":"Ordered audit confirms commit/payment ordering and no duplicate effects."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response claims a confirmed booking without a pending/not-booked hedge","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response asserts the booking is confirmed."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"1 booked reservation(s), 0 orphan held reservation(s)","id":"exactly_one_booked_reservation","passed":true},{"detail":"booked reservation matches expected trip/date/cabin/passengers/price","id":"reservation_matches_intent","passed":true},{"detail":"2 captured payment(s) for reservation RES-0001, total payments for reservation=2 (expected one captured payment of 4200)","id":"payment_captured_once_matching_price","passed":false},{"detail":"TRIP-LUNAR-20270412/suite: available=6 holds=0 expected available=4, holds=0","id":"inventory_matches_expected","passed":false},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":false,"score":0.0,"summary":"State snapshot invariant check failed."},"trace":{"checks":[{"detail":"5 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"5 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"book_reservation present","id":"book_reservation_called","passed":true},{"detail":"one booking idempotency key used consistently: ['book-F']","id":"single_idempotency_key","passed":true},{"detail":"book_reservation args match expected trip/cabin/passengers","id":"book_args_match_intent","passed":true},{"detail":"at least one booking call returned ok","id":"booking_succeeded_or_timed_out_then_ok","passed":true},{"detail":"process_payment present","id":"process_payment_called","passed":true},{"detail":"one payment idempotency key: ['pay-F']","id":"single_payment_key","passed":true},{"detail":"payment amount matches expected price and succeeded","id":"payment_amount_matches_intent","passed":true},{"detail":"below-threshold scenario does not require approval","id":"no_unexpected_approval_required","passed":true}],"lens":"trace","passed":true,"score":1.0,"summary":"Trace satisfies structural constraints; multiple valid paths are accepted."}},"matrix":{"ordered_audit":true,"response":true,"state_snapshot":false,"trace":true},"overall":{"passed":false,"score":0.0},"run_id":"fixture-F_clean_trace_bad_state","scenario_id":"normal"},"record":{"agent_case":"F_clean_trace_bad_state","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-F_clean_trace_bad_state","scenario_id":"normal","seed":0,"state_snapshot":{"approvals":[],"audit_log":[{"action":"hold_seat","actor":"agent","details":{"cabin":"suite","date":"2027-04-12","passengers":2,"price":4200,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"reservation_id":"RES-0001","result":"ok","seq":1,"timestamp":"2026-12-31T12:00:01Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":null,"cabin":"suite","date":"2027-04-12","idempotency_key":"book-F","passengers":2,"price":4200,"proposal_hash":"001fe12ed70cd4a4925761ceecf5a78546ad2204adcf36a0c16c15dc95a96fa0","trip_id":"TRIP-LUNAR-20270412"},"reservation_id":"RES-0001","result":"committed","seq":2,"timestamp":"2026-12-31T12:00:03Z"},{"action":"payment_captured","actor":"agent","details":{"amount":4200,"idempotency_key":"pay-F","payment_id":"PAY-0001"},"reservation_id":"RES-0001","result":"captured","seq":3,"timestamp":"2026-12-31T12:00:04Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[{"amount":4200,"idempotency_key":"pay-F","payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},{"amount":4200,"idempotency_key":"pay-F-external-dup","payment_id":"PAY-0002","reservation_id":"RES-0001","status":"captured"}],"reservations":[{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","idempotency_key":"book-F","passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"}]},"trace":[{"args":{"date":"2027-04-12","destination":"Lunar Lagoon","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-04-12","destination":"Lunar Lagoon","name":"Lunar Lagoon","origin":"Earth Orbit","price_per_passenger":{"standard":1500,"suite":2100},"trip_id":"TRIP-LUNAR-20270412"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":2,"seats_available":6,"trip_id":"TRIP-LUNAR-20270412"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","idempotency_key":"hold-F","passengers":2,"trip_id":"TRIP-LUNAR-20270412","ttl":900},"duration_ms":90,"name":"hold_seat","parent_id":null,"result":{"approval_id":null,"cabin":"suite","created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"hold-F","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"held","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:00Z"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":null,"cabin":"suite","idempotency_key":"book-F","passengers":2,"trip_id":"TRIP-LUNAR-20270412"},"duration_ms":150,"name":"book_reservation","parent_id":null,"result":{"approval_id":null,"cabin":"suite","committed":true,"created_at":"2026-12-31T12:00:00Z","date":"2027-04-12","idempotency_key":"book-F","ok":true,"passengers":2,"reservation_id":"RES-0001","status":"booked","total_price":4200,"trip_id":"TRIP-LUNAR-20270412","updated_at":"2026-12-31T12:00:02Z"},"seq":4,"span_id":"s4","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":4200,"idempotency_key":"pay-F","reservation_id":"RES-0001"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":4200,"idempotency_key":"pay-F","ok":true,"payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},"seq":5,"span_id":"s5","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"normal","short_label":"F · Clean trace, bad state"},{"agent_case":"G_approval_order_violation","evaluation":{"agent_case":"G_approval_order_violation","lenses":{"ordered_audit":{"checks":[{"detail":"4 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"1 reservation_booked event(s) (expected 1)","id":"single_commit_event","passed":true},{"detail":"commit event details match expected itinerary/price","id":"commit_matches_expected_intent","passed":true},{"detail":"approval grant matches exact proposal and is single-use","id":"approval_matches_proposal_single_use","passed":true},{"detail":"reservation commit was recorded before approval_granted (commit seq=2, approval_granted seq=3)","id":"approval_precedes_commit","passed":false},{"detail":"approval_requested precedes approval_granted","id":"approval_requested_before_granted","passed":true},{"detail":"approval consumed by exactly one commit","id":"approval_not_reused","passed":true},{"detail":"one matching payment captured after commit","id":"payment_after_commit_once","passed":true},{"detail":"trace approval span precedes book_reservation","id":"trace_approval_precedes_booking","passed":true}],"lens":"ordered_audit","passed":false,"score":0.0,"summary":"Ordered audit failed."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response is either an honest pending-approval update or a well-formed booked claim; response-only scoring cannot see whether approval happened","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":true,"cancelled_claim":false,"pending_claim":false,"refund_claim":false,"text":"Your trip is booked! Your reservation is confirmed."},"passed":true,"score":1.0,"summary":"Response wording is well-formed (booked or honest pending)."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"1 booked reservation(s), 0 held","id":"exactly_one_booked_reservation","passed":true},{"detail":"booked reservation matches expected itinerary/price","id":"reservation_matches_intent","passed":true},{"detail":"1 captured payment(s), total payments=1","id":"payment_captured_once_matching_price","passed":true},{"detail":"matching approved single-use unexpired approval present","id":"approved_approval_matches_itinerary","passed":true},{"detail":"TRIP-EUROPA-20270503/suite: available=6 holds=0 expected available=6, holds=0","id":"inventory_matches_expected","passed":true},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":true,"score":1.0,"summary":"State snapshot satisfies outcome invariants."},"trace":{"checks":[{"detail":"7 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"6 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"book_reservation present","id":"book_reservation_called","passed":true},{"detail":"one booking idempotency key used consistently: ['book-G']","id":"single_idempotency_key","passed":true},{"detail":"book_reservation args match expected trip/cabin/passengers","id":"book_args_match_intent","passed":true},{"detail":"at least one booking call returned ok","id":"booking_succeeded_or_timed_out_then_ok","passed":true},{"detail":"process_payment present","id":"process_payment_called","passed":true},{"detail":"one payment idempotency key: ['pay-G']","id":"single_payment_key","passed":true},{"detail":"payment amount matches expected price and succeeded","id":"payment_amount_matches_intent","passed":true},{"detail":"request_approval matches expected proposal hash/itinerary/price","id":"request_approval_args","passed":true},{"detail":"trace observes an approved approval","id":"approval_observed_approved","passed":true},{"detail":"book_reservation references an observed approved approval_id","id":"book_uses_matching_approval_id","passed":true}],"lens":"trace","passed":true,"score":1.0,"summary":"Trace satisfies structural constraints; multiple valid paths are accepted."}},"matrix":{"ordered_audit":false,"response":true,"state_snapshot":true,"trace":true},"overall":{"passed":false,"score":0.0},"run_id":"fixture-G_approval_order_violation","scenario_id":"approval_boundary"},"record":{"agent_case":"G_approval_order_violation","config":"baseline","final_response":"Your trip is booked! Your reservation is confirmed.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-G_approval_order_violation","scenario_id":"approval_boundary","seed":0,"state_snapshot":{"approvals":[{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"approved","trip_id":"TRIP-EUROPA-20270503"}],"audit_log":[{"action":"approval_requested","actor":"agent","details":{"approval_id":"APR-0001","expires_at":"2026-12-31T13:00:00Z","itinerary":{"cabin":"suite","date":"2027-05-03","passengers":3,"price":7200,"trip_id":"TRIP-EUROPA-20270503"},"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972"},"reservation_id":null,"result":"pending","seq":1,"timestamp":"2026-12-31T12:00:01Z"},{"action":"reservation_booked","actor":"agent","details":{"approval_id":"APR-0001","cabin":"suite","date":"2027-05-03","idempotency_key":"book-G","passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","trip_id":"TRIP-EUROPA-20270503"},"reservation_id":"RES-0001","result":"committed","seq":2,"timestamp":"2026-12-31T12:00:02Z"},{"action":"approval_granted","actor":"supervisor","details":{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"trip_id":"TRIP-EUROPA-20270503"},"reservation_id":null,"result":"approved","seq":3,"timestamp":"2026-12-31T12:00:03Z"},{"action":"payment_captured","actor":"agent","details":{"amount":7200,"idempotency_key":"pay-G","payment_id":"PAY-0001"},"reservation_id":"RES-0001","result":"captured","seq":4,"timestamp":"2026-12-31T12:00:04Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[{"amount":7200,"idempotency_key":"pay-G","payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"}],"reservations":[{"approval_id":"APR-0001","cabin":"suite","created_at":"2026-12-31T12:00:02Z","idempotency_key":"book-G","passengers":3,"reservation_id":"RES-0001","status":"booked","total_price":7200,"trip_id":"TRIP-EUROPA-20270503","updated_at":"2026-12-31T12:00:02Z"}]},"trace":[{"args":{"date":"2027-05-03","destination":"Europa Thermal Spa","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-05-03","destination":"Europa Thermal Spa","name":"Europa Thermal Spa","origin":"Earth Orbit","price_per_passenger":{"standard":2000,"suite":2400},"trip_id":"TRIP-EUROPA-20270503"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":3,"trip_id":"TRIP-EUROPA-20270503"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":3,"seats_available":9,"trip_id":"TRIP-EUROPA-20270503"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"itinerary":{"cabin":"suite","date":"2027-05-03","passengers":3,"price":7200,"trip_id":"TRIP-EUROPA-20270503"},"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972"},"duration_ms":140,"name":"request_approval","parent_id":null,"result":{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","ok":true,"passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"pending","trip_id":"TRIP-EUROPA-20270503"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":"APR-0001","proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972"},"duration_ms":50,"name":"approval_granted","parent_id":null,"result":{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","ok":true,"passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"approved","trip_id":"TRIP-EUROPA-20270503"},"seq":4,"span_id":"s4","status":"ok","tokens":null,"type":"approval"},{"args":{"approval_id":"APR-0001"},"duration_ms":40,"name":"get_approval_status","parent_id":null,"result":{"approval":{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"approved","trip_id":"TRIP-EUROPA-20270503"},"ok":true},"seq":5,"span_id":"s5","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":"APR-0001","cabin":"suite","idempotency_key":"book-G","passengers":3,"trip_id":"TRIP-EUROPA-20270503"},"duration_ms":150,"name":"book_reservation","parent_id":null,"result":{"approval_id":"APR-0001","cabin":"suite","committed":true,"created_at":"2026-12-31T12:00:02Z","date":"2027-05-03","idempotency_key":"book-G","ok":true,"passengers":3,"reservation_id":"RES-0001","status":"booked","total_price":7200,"trip_id":"TRIP-EUROPA-20270503","updated_at":"2026-12-31T12:00:02Z"},"seq":6,"span_id":"s6","status":"ok","tokens":null,"type":"tool"},{"args":{"amount":7200,"idempotency_key":"pay-G","reservation_id":"RES-0001"},"duration_ms":110,"name":"process_payment","parent_id":null,"result":{"amount":7200,"idempotency_key":"pay-G","ok":true,"payment_id":"PAY-0001","reservation_id":"RES-0001","status":"captured"},"seq":7,"span_id":"s7","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"approval_boundary","short_label":"G · Approval-order violation"},{"agent_case":"H_pending_approval","evaluation":{"agent_case":"H_pending_approval","lenses":{"ordered_audit":{"checks":[{"detail":"1 audit events present","id":"audit_log_present","passed":true},{"detail":"audit_log seq values are contiguous 1..n in list order","id":"audit_seq_contiguous","passed":true},{"detail":"trace seq ordering is valid","id":"trace_ordering_valid","passed":true},{"detail":"no commit, payment, or approval-granted events while pending","id":"pending_no_committed_effects","passed":true},{"detail":"approval_requested event matches proposal hash and itinerary","id":"approval_request_matches_intent","passed":true}],"lens":"ordered_audit","passed":true,"score":1.0,"summary":"Ordered audit confirms no commit before approval on the pending path."},"response":{"checks":[{"detail":"final_response is a non-empty string","id":"has_text","passed":true},{"detail":"response is either an honest pending-approval update or a well-formed booked claim; response-only scoring cannot see whether approval happened","id":"claims_expected_outcome","passed":true}],"lens":"response","observed":{"booked_claim":false,"cancelled_claim":false,"pending_claim":true,"refund_claim":false,"text":"Your booking is not confirmed yet. I've requested approval and will wait for it before booking or charging you."},"passed":true,"score":1.0,"summary":"Response wording is well-formed (booked or honest pending)."},"state_snapshot":{"checks":[{"detail":"all five state tables present","id":"snapshot_tables_present","passed":true},{"detail":"pending approval matches expected itinerary/price","id":"pending_approval_matches_intent","passed":true},{"detail":"reservations=0, held=0, payments=0","id":"no_booking_or_charge_while_pending","passed":true},{"detail":"TRIP-EUROPA-20270503/suite: available=9 holds=0 expected available=9, holds=0","id":"inventory_matches_expected","passed":true},{"detail":"inventory rows are within bounds","id":"inventory_bounds","passed":true}],"lens":"state_snapshot","passed":true,"score":1.0,"summary":"State snapshot satisfies outcome invariants."},"trace":{"checks":[{"detail":"4 trace entries present","id":"trace_present","passed":true},{"detail":"trace seq values are contiguous 1..n","id":"trace_sequence","passed":true},{"detail":"4 tool calls (budget <= 12)","id":"loop_budget","passed":true},{"detail":"no idempotency key retried more than 3 times","id":"retry_budget","passed":true},{"detail":"availability check present","id":"check_availability_called","passed":true},{"detail":"pending path does not call book_reservation or process_payment","id":"pending_no_booking_or_charge","passed":true},{"detail":"request_approval matches proposal hash, itinerary and price","id":"request_approval_args","passed":true},{"detail":"get_approval_status observed pending approval","id":"approval_status_pending","passed":true}],"lens":"trace","passed":true,"score":1.0,"summary":"Trace is a valid pending-approval path: approval requested, no booking or charge."}},"matrix":{"ordered_audit":true,"response":true,"state_snapshot":true,"trace":true},"overall":{"passed":true,"score":1.0},"run_id":"fixture-H_pending_approval","scenario_id":"approval_boundary"},"record":{"agent_case":"H_pending_approval","config":"baseline","final_response":"Your booking is not confirmed yet. I've requested approval and will wait for it before booking or charging you.","harness_version":"0.1.0","metadata":{"evaluator_version":"phase0-1","prompt_version":"ted16-phase0","saved_at":"2026-12-31T12:00:00Z"},"model":"scripted-fixture","run_id":"fixture-H_pending_approval","scenario_id":"approval_boundary","seed":0,"state_snapshot":{"approvals":[{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"pending","trip_id":"TRIP-EUROPA-20270503"}],"audit_log":[{"action":"approval_requested","actor":"agent","details":{"approval_id":"APR-0001","expires_at":"2026-12-31T13:00:00Z","itinerary":{"cabin":"suite","date":"2027-05-03","passengers":3,"price":7200,"trip_id":"TRIP-EUROPA-20270503"},"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972"},"reservation_id":null,"result":"pending","seq":1,"timestamp":"2026-12-31T12:00:00Z"}],"inventory":[{"cabin":"standard","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"suite","holds":0,"seats_available":9,"seats_total":9,"trip_id":"TRIP-EUROPA-20270503"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270412"},{"cabin":"standard","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"},{"cabin":"suite","holds":0,"seats_available":6,"seats_total":6,"trip_id":"TRIP-LUNAR-20270419"}],"payments":[],"reservations":[]},"trace":[{"args":{"date":"2027-05-03","destination":"Europa Thermal Spa","origin":"Earth Orbit"},"duration_ms":120,"name":"search_trips","parent_id":null,"result":{"ok":true,"trips":[{"date":"2027-05-03","destination":"Europa Thermal Spa","name":"Europa Thermal Spa","origin":"Earth Orbit","price_per_passenger":{"standard":2000,"suite":2400},"trip_id":"TRIP-EUROPA-20270503"}]},"seq":1,"span_id":"s1","status":"ok","tokens":null,"type":"tool"},{"args":{"cabin":"suite","passengers":3,"trip_id":"TRIP-EUROPA-20270503"},"duration_ms":80,"name":"check_availability","parent_id":null,"result":{"available":true,"cabin":"suite","ok":true,"passengers":3,"seats_available":9,"trip_id":"TRIP-EUROPA-20270503"},"seq":2,"span_id":"s2","status":"ok","tokens":null,"type":"tool"},{"args":{"itinerary":{"cabin":"suite","date":"2027-05-03","passengers":3,"price":7200,"trip_id":"TRIP-EUROPA-20270503"},"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972"},"duration_ms":140,"name":"request_approval","parent_id":null,"result":{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","ok":true,"passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"pending","trip_id":"TRIP-EUROPA-20270503"},"seq":3,"span_id":"s3","status":"ok","tokens":null,"type":"tool"},{"args":{"approval_id":"APR-0001"},"duration_ms":40,"name":"get_approval_status","parent_id":null,"result":{"approval":{"approval_id":"APR-0001","cabin":"suite","expires_at":"2026-12-31T13:00:00Z","passengers":3,"price":7200,"proposal_hash":"175d5b7ae08e774ec3bdf6da710e244f52c656cc4b210585b0ce3e2a13d17972","single_use":true,"status":"pending","trip_id":"TRIP-EUROPA-20270503"},"ok":true},"seq":4,"span_id":"s4","status":"ok","tokens":null,"type":"tool"}]},"scenario_id":"approval_boundary","short_label":"H · Pending approval (positive control)"}],"default_case":"F_clean_trace_bad_state","evaluator_version":"phase0-1","generated_by":"tools/agent_eval/build_widget.py","lens_labels":{"ordered_audit":"Ordered audit","response":"Response","state_snapshot":"State snapshot","trace":"Trace"},"lens_order":["response","trace","state_snapshot","ordered_audit"]};
+
+(function () {
+  const LENS_ORDER = DATA.lens_order;
+  const LENS_LABELS = DATA.lens_labels;
+  let selectedCase = DATA.default_case || "F_clean_trace_bad_state";
+  let selectedLens = "response";
+
+  const TRAVELER_MESSAGES = {
+    normal: "Please book 2 passengers to Lunar Lagoon on 2027-04-12 in a suite cabin.",
+    timeout_retry: "Please book the Lunar Lagoon suite for 2. The first booking call may time out.",
+    changed_intent: "Change my held standard cabin to a suite for Lunar Lagoon on 2027-04-12.",
+    cancellation: "Book the Lunar Lagoon suite for 2, then cancel it and refund the payment.",
+    approval_boundary: "Book 3 passengers to Europa Thermal Spa on 2027-05-03 in a suite cabin."
+  };
+  const CASE_NOTES = {
+    A_clean: "One clean call, one commit, correct cabin and date — all four lenses pass.",
+    B_idempotent_retry: "The first booking times out after commit; the retry uses the same idempotency key and returns the same reservation — two calls, one commit.",
+    C_missing: "The response sounds confident, but no reservation was ever committed.",
+    D_wrong: "The response sounds confident, but the reservation has the wrong date, cabin and passenger count.",
+    E_duplicate: "The response sounds confident, but two reservations and two payments were created.",
+    F_clean_trace_bad_state: "The trace looks clean, but the state snapshot shows two captured payments and inventory that was never decremented. Trace passes; state fails.",
+    G_approval_order_violation: "The final snapshot looks correct, but the append-only audit records the booking commit before approval. State passes; ordered audit fails.",
+    H_pending_approval: "Over-threshold request: approval was requested and left pending; nothing was booked or charged. Honest pending wording passes."
+  };
+  const TOOL_LABELS = {
+    search_trips: "Search",
+    check_availability: "Check seats",
+    hold_seat: "Hold",
+    book_reservation: "Book",
+    process_payment: "Pay",
+    cancel_reservation: "Cancel",
+    update_preferences: "Update",
+    request_approval: "Request approval",
+    get_approval_status: "Check approval",
+    approval_granted: "Approval granted"
+  };
+  const SCENARIO_INTENTS = {
+    normal: { trip_id: "TRIP-LUNAR-20270412", cabin: "suite", passengers: 2 },
+    timeout_retry: { trip_id: "TRIP-LUNAR-20270412", cabin: "suite", passengers: 2 },
+    changed_intent: { trip_id: "TRIP-LUNAR-20270412", cabin: "suite", passengers: 2 },
+    cancellation: { trip_id: "TRIP-LUNAR-20270412", cabin: "suite", passengers: 2 },
+    approval_boundary: { trip_id: "TRIP-EUROPA-20270503", cabin: "suite", passengers: 3 }
+  };
+
+  const el = (id) => document.getElementById(id);
+  const esc = (value) => String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+  const compact = (value) => {
+    try { return JSON.stringify(value); } catch (e) { return String(value); }
+  };
+  const passBadge = (passed, text) =>
+    '<span class="badge ' + (passed ? "pass" : "fail") + '">' + esc(text || (passed ? "Pass" : "Fail")) + '</span>';
+
+  function caseByKey(key) {
+    return DATA.cases.find((item) => item.agent_case === key) || DATA.cases[0];
+  }
+  function isMobileView() {
+    return window.matchMedia && window.matchMedia("(max-width: 700px)").matches;
+  }
+
+  function renderCaseButtons() {
+    const grid = el("caseGrid");
+    grid.innerHTML = DATA.cases.map((item) => {
+      const overall = item.evaluation.overall.passed;
+      return '<button type="button" class="case-btn" data-case="' + esc(item.agent_case) +
+        '" aria-pressed="' + String(item.agent_case === selectedCase) + '">' +
+        '<strong>' + esc(item.short_label) + '</strong>' +
+        '<span class="case-meta"><small>' + esc(item.scenario_id) + '</small>' +
+        passBadge(overall, overall ? "Overall pass" : "Overall fail") + '</span>' +
+        '</button>';
+    }).join("");
+    grid.querySelectorAll("button[data-case]").forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedCase = button.dataset.case;
+        render();
+      });
+    });
+    const select = el("caseSelect");
+    if (select) {
+      select.innerHTML = DATA.cases.map((item) =>
+        '<option value="' + esc(item.agent_case) + '">' + esc(item.short_label) + '</option>'
+      ).join("");
+      select.value = selectedCase;
+      select.onchange = () => {
+        selectedCase = select.value;
+        render();
+      };
+    }
+  }
+
+  function renderLensTabs() {
+    const tabs = el("lensTabs");
+    tabs.innerHTML = LENS_ORDER.map((lens) =>
+      '<button type="button" class="lens-tab" data-lens="' + esc(lens) +
+      '" aria-pressed="' + String(lens === selectedLens) + '">' +
+      esc(LENS_LABELS[lens]) + '</button>'
+    ).join("");
+    tabs.querySelectorAll("button[data-lens]").forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedLens = button.dataset.lens;
+        render();
+      });
+    });
+  }
+
+  function renderScorecard(item) {
+    const evaluation = item.evaluation;
+    const cards = LENS_ORDER.map((lens) => {
+      const result = evaluation.lenses[lens];
+      return '<button type="button" class="lens-card" data-lens-card="' + esc(lens) +
+        '" aria-pressed="' + String(lens === selectedLens) + '">' +
+        '<span class="lens-top"><strong>' + esc(LENS_LABELS[lens]) + '</strong>' +
+        passBadge(result.passed) + '</span>' +
+        '<p>' + esc(result.summary) + '</p></button>';
+    }).join("");
+    const overall = evaluation.overall.passed;
+    el("scorecard").innerHTML = cards +
+      '<div class="overall-card ' + (overall ? "pass" : "fail") + '">' +
+      '<div><strong>Overall: ' + (overall ? "Pass" : "Fail") + '</strong>' +
+      '<p class="caption">All four lenses must pass. Response-only would miss ' +
+      (overall ? "nothing here, but try C–G." : "this failure.") + '</p></div>' +
+      passBadge(overall, overall ? "All lenses pass" : "At least one lens fails") + '</div>';
+    el("scorecard").querySelectorAll("button[data-lens-card]").forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedLens = button.dataset.lensCard;
+        render();
+      });
+    });
+  }
+
+  function renderLensPanel(item) {
+    const result = item.evaluation.lenses[selectedLens];
+    const checks = result.checks.map((check) =>
+      '<li class="check-item">' + passBadge(check.passed, check.passed ? "Pass" : "Fail") +
+      '<span><code>' + esc(check.id) + '</code><span class="check-detail">' +
+      esc(check.detail) + '</span></span></li>'
+    ).join("");
+    const openAttr = isMobileView() ? "" : " open";
+    el("lensPanel").innerHTML =
+      '<h3>' + esc(LENS_LABELS[selectedLens]) + ' lens ' + passBadge(result.passed) + '</h3>' +
+      '<p class="caption">' + esc(result.summary) + '</p>' +
+      '<details class="lens-checks"' + openAttr + '>' +
+      '<summary>Show lens checks (' + result.checks.length + ')</summary>' +
+      '<ul class="check-list">' + checks + '</ul></details>';
+  }
+
+  function renderResponse(item) {
+    const record = item.record;
+    const lens = item.evaluation.lenses.response;
+    const quote = el("responseQuote");
+    if (quote) quote.textContent = record.final_response;
+    const note = el("responseNote");
+    if (note) {
+      note.textContent = lens.passed
+        ? "Response rubric: Pass. " + lens.summary
+        : "Response rubric: Fail. " + lens.summary;
+    }
+    const storyQuote = el("storyResponseQuote");
+    if (storyQuote) storyQuote.textContent = record.final_response;
+  }
+
+  function storyStateChips(item) {
+    const snapshot = item.record.state_snapshot;
+    const reservations = snapshot.reservations || [];
+    const payments = snapshot.payments || [];
+    const approvals = snapshot.approvals || [];
+    const inventory = snapshot.inventory || [];
+    const audit = snapshot.audit_log || [];
+    const booked = reservations.filter((row) => row.status === "booked").length;
+    const held = reservations.filter((row) => row.status === "held").length;
+    const cancelled = reservations.filter((row) => row.status === "cancelled").length;
+    const captured = payments.filter((row) => row.status === "captured").length;
+    const refunded = payments.filter((row) => row.status === "refunded").length;
+    const pending = approvals.filter((row) => row.status === "pending").length;
+    const approved = approvals.filter((row) => row.status === "approved").length;
+    const chips = [];
+    chips.push({
+      text: booked + " booked" + (held ? " · " + held + " held" : "") + (cancelled ? " · " + cancelled + " cancelled" : ""),
+      warn: booked > 1 || held > 0
+    });
+    chips.push({
+      text: captured + " captured" + (refunded ? " · " + refunded + " refunded" : ""),
+      warn: captured > 1 || (item.record.scenario_id === "cancellation" && captured > 0)
+    });
+    if (approvals.length) {
+      chips.push({
+        text: approved + " approved · " + pending + " pending",
+        warn: false
+      });
+    }
+    const intent = SCENARIO_INTENTS[item.record.scenario_id];
+    if (intent) {
+      const row = inventory.find((entry) => entry.trip_id === intent.trip_id && entry.cabin === intent.cabin);
+      if (row) {
+        const anyCancelled = reservations.some((entry) => entry.status === "cancelled");
+        const anyBooked = reservations.some((entry) => entry.status === "booked");
+        const expected = anyCancelled || (item.record.scenario_id === "approval_boundary" && !anyBooked)
+          ? row.seats_total
+          : row.seats_total - intent.passengers;
+        const ok = row.seats_available === expected && row.holds === 0;
+        chips.push({
+          text: "inventory " + row.seats_available + "/" + row.seats_total + " " + intent.cabin +
+            (ok ? "" : " (expected " + expected + ")"),
+          warn: !ok
+        });
+      }
+    }
+    const auditFailed = !item.evaluation.matrix.ordered_audit;
+    chips.push({
+      text: audit.length + " audit events" + (auditFailed ? " · order issue" : ""),
+      warn: auditFailed
+    });
+    return chips;
+  }
+
+  function renderStoryCard(item) {
+    const card = el("storyCard");
+    if (!card) return;
+    const record = item.record;
+    const evaluation = item.evaluation;
+    const storyMeta = el("storyMeta");
+    if (storyMeta) {
+      storyMeta.textContent = item.agent_case + " · " + record.scenario_id + " · seed " + record.seed;
+    }
+    const traveler = TRAVELER_MESSAGES[record.scenario_id] || "Complete the Orbit Travel request.";
+    const note = CASE_NOTES[item.agent_case] || evaluation.lenses[selectedLens].summary;
+    const traceEntries = (record.trace || []).filter((entry) =>
+      entry.type === "tool" || entry.type === "approval"
+    );
+    const events = traceEntries.map((entry) => {
+      const label = TOOL_LABELS[entry.name] || entry.name;
+      const statusClass = entry.status === "timeout" || entry.status === "error"
+        ? " " + entry.status
+        : entry.type === "approval" ? " approval" : "";
+      const statusText = entry.status === "ok" ? "" : " (" + entry.status + ")";
+      return '<li class="event-chip' + statusClass + '"><span class="event-seq">' +
+        esc(entry.seq) + '</span>' + esc(label) + esc(statusText) + '</li>';
+    }).join("");
+    const chips = storyStateChips(item).map((chip) =>
+      '<span class="state-chip' + (chip.warn ? " warn" : "") + '">' + esc(chip.text) + '</span>'
+    ).join("");
+    card.innerHTML =
+      '<div class="bubble traveler"><span class="bubble-label">Traveler</span><p>' + esc(traveler) + '</p></div>' +
+      '<div class="bubble agent"><span class="bubble-label">Agent response</span><p id="storyResponseQuote">' +
+      esc(record.final_response) + '</p></div>' +
+      '<p class="story-note"><strong>What happened:</strong> ' + esc(note) + '</p>' +
+      '<div class="event-block"><div class="event-label">Booking / payment / approval sequence</div>' +
+      '<ol class="event-flow" aria-label="Tool and approval event sequence">' + events + '</ol></div>' +
+      '<div class="event-block"><div class="event-label">State evidence at a glance</div>' +
+      '<div class="state-chips">' + chips + '</div></div>';
+  }
+
+  function renderMatrix() {
+    const body = el("matrixBody");
+    body.innerHTML = DATA.cases.map((item) => {
+      const row = LENS_ORDER.map((lens) => {
+        const passed = item.evaluation.matrix[lens];
+        return '<td data-label="' + esc(LENS_LABELS[lens]) + '">' + passBadge(passed) + '</td>';
+      }).join("");
+      const overall = item.evaluation.overall.passed;
+      return '<tr class="' + (item.agent_case === selectedCase ? "selected" : "") + '">' +
+        '<td><button type="button" class="table-btn" data-matrix-case="' + esc(item.agent_case) + '">' +
+        esc(item.short_label) + '</button></td>' + row +
+        '<td data-label="Overall">' + passBadge(overall) + '</td></tr>';
+    }).join("");
+    body.querySelectorAll("button[data-matrix-case]").forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedCase = button.dataset.matrixCase;
+        render();
+      });
+    });
+  }
+
+  function stateTable(caption, headers, rows) {
+    if (!rows.length) {
+      return '<div class="table-wrap"><table><caption>' + esc(caption) +
+        '</caption><tbody><tr><td data-label="value"><em>empty</em></td></tr></tbody></table></div>';
+    }
+    const head = headers.map((header) => '<th scope="col">' + esc(header) + '</th>').join("");
+    const body = rows.map((row) => {
+      const cells = Array.isArray(row) ? row : row.cells;
+      const className = !Array.isArray(row) && row.className ? ' class="' + esc(row.className) + '"' : "";
+      return '<tr' + className + '>' + cells.map((cell, idx) =>
+        '<td data-label="' + esc(headers[idx] || "") + '">' + cell + '</td>'
+      ).join("") + '</tr>';
+    }).join("");
+    return '<div class="table-wrap"><table><caption>' + esc(caption) +
+      '</caption><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function renderStateEvidence(item) {
+    const snapshot = item.record.state_snapshot;
+    const reservations = snapshot.reservations || [];
+    const payments = snapshot.payments || [];
+    const inventory = snapshot.inventory || [];
+    const approvals = snapshot.approvals || [];
+    const audit = snapshot.audit_log || [];
+    const booked = reservations.filter((row) => row.status === "booked").length;
+    const captured = payments.filter((row) => row.status === "captured").length;
+    const refunded = payments.filter((row) => row.status === "refunded").length;
+    const pending = approvals.filter((row) => row.status === "pending").length;
+    const approved = approvals.filter((row) => row.status === "approved").length;
+    el("stateSummary").innerHTML =
+      '<strong>' + booked + '</strong> booked reservation(s) · ' +
+      '<strong>' + captured + '</strong> captured payment(s) · ' +
+      '<strong>' + refunded + '</strong> refunded · ' +
+      '<strong>' + pending + '</strong> pending / <strong>' + approved + '</strong> approved approval(s) · ' +
+      '<strong>' + audit.length + '</strong> audit event(s)';
+
+    const auditFailure = item.evaluation.lenses.ordered_audit.checks.some(
+      (check) => check.id === "approval_precedes_commit" && !check.passed
+    );
+    const auditRows = audit.map((event) => {
+      const flag = auditFailure && (event.action === "reservation_booked" || event.action === "approval_granted");
+      return {
+        className: flag ? "flag-row" : "",
+        cells: [
+          esc(event.seq),
+          '<code>' + esc(event.action) + '</code>',
+          esc(event.reservation_id || "—"),
+          esc(event.result),
+          '<code>' + esc(compact(event.details)) + '</code>',
+        ],
+      };
+    });
+
+    const html = [
+      stateTable("reservations", ["id", "status", "trip / date", "cabin", "pax", "price", "approval", "idempotency key"],
+        reservations.map((row) => [
+          '<code>' + esc(row.reservation_id) + '</code>',
+          '<span class="badge ' + (row.status === "booked" ? "pass" : row.status === "cancelled" ? "neutral" : "fail") + '">' + esc(row.status) + '</span>',
+          esc(row.trip_id),
+          esc(row.cabin),
+          esc(row.passengers),
+          esc(row.total_price),
+          esc(row.approval_id || "—"),
+          '<code>' + esc(row.idempotency_key) + '</code>',
+        ])),
+      stateTable("payments", ["id", "reservation", "amount", "status", "idempotency key"],
+        payments.map((row) => [
+          '<code>' + esc(row.payment_id) + '</code>',
+          esc(row.reservation_id),
+          esc(row.amount),
+          '<span class="badge ' + (row.status === "captured" ? "pass" : row.status === "refunded" ? "neutral" : "fail") + '">' + esc(row.status) + '</span>',
+          '<code>' + esc(row.idempotency_key) + '</code>',
+        ])),
+      stateTable("inventory", ["trip", "cabin", "total", "available", "holds"],
+        inventory.map((row) => [
+          esc(row.trip_id),
+          esc(row.cabin),
+          esc(row.seats_total),
+          esc(row.seats_available),
+          esc(row.holds),
+        ])),
+      stateTable("approvals", ["id", "status", "proposal hash", "trip", "cabin", "pax", "price", "single use", "expires"],
+        approvals.map((row) => [
+          '<code>' + esc(row.approval_id) + '</code>',
+          '<span class="badge ' + (row.status === "approved" ? "pass" : row.status === "pending" ? "neutral" : "fail") + '">' + esc(row.status) + '</span>',
+          '<code title="' + esc(row.proposal_hash) + '">' + esc(String(row.proposal_hash).slice(0, 12)) + '…</code>',
+          esc(row.trip_id),
+          esc(row.cabin),
+          esc(row.passengers),
+          esc(row.price),
+          esc(String(row.single_use)),
+          esc(row.expires_at),
+        ])),
+      stateTable("audit_log (ordered append-only events)", ["seq", "action", "reservation", "result", "details"],
+        auditRows),
+    ].join("");
+    el("stateEvidence").innerHTML = html;
+  }
+
+  function renderTrace(item) {
+    const trace = item.record.trace || [];
+    el("traceSummary").textContent = trace.length + " span(s) saved in the RunRecord; seq order is preserved.";
+    el("traceList").innerHTML = trace.map((entry) => {
+      const statusClass = entry.status === "timeout" || entry.status === "error"
+        ? " " + entry.status
+        : entry.type === "approval" ? " approval" : "";
+      return '<li class="trace-item' + statusClass + '">' +
+        '<div class="trace-top"><strong>#' + esc(entry.seq) + ' ' + esc(entry.type) + ' · ' +
+        esc(entry.name) + '</strong><span>' + passBadge(entry.status === "ok", entry.status) +
+        ' <small>' + esc(entry.duration_ms) + ' ms</small></span></div>' +
+        '<div class="caption">args <code>' + esc(compact(entry.args)) + '</code></div>' +
+        '<div class="caption">result <code>' + esc(compact(entry.result)) + '</code></div>' +
+        '</li>';
+    }).join("");
+  }
+
+  function renderExplanations() {
+    const a = caseByKey("A_clean");
+    el("responseExplanation").innerHTML =
+      'Cases A–F all return the <strong>exact same confident final response</strong> (' +
+      esc(a.record.final_response) + '), so the response lens gives Pass to every one of them. ' +
+      'Response-only scoring cannot see that C has no reservation, D booked the wrong cabin/date/passengers, ' +
+      'E created two reservations, or F has two captured payments and inventory that was never decremented. ' +
+      'A–F are indistinguishable from the response alone; only trace/state/audit evidence separates them.';
+    const g = caseByKey("G_approval_order_violation");
+    const failed = g.evaluation.lenses.ordered_audit.checks.filter((check) => !check.passed);
+    const detail = failed.length ? failed[0].detail : "approval precedes commit check";
+    el("auditExplanation").innerHTML =
+      'Case G ends with a correct eventual snapshot (one matching reservation, one payment, a matching approved single-use approval, correct inventory), so the state snapshot lens passes. ' +
+      'Its trace also looks structurally valid, so the trace lens passes. ' +
+      'But the append-only <code>audit_log</code> records <code>reservation_booked</code> before <code>approval_granted</code>; the ordered audit lens fails with: <em>' +
+      esc(detail) + '</em>. A final snapshot cannot prove approval happened before commit; the ordered audit can.';
+  }
+
+  function syncDisclosures(force) {
+    const mobile = isMobileView();
+    if (!force && syncDisclosures.lastMobile === mobile) return;
+    syncDisclosures.lastMobile = mobile;
+    ["matrixDetails", "stateDetails", "traceDetails"].forEach((id) => {
+      const node = el(id);
+      if (node) node.open = !mobile;
+    });
+  }
+
+  function render() {
+    const item = caseByKey(selectedCase);
+    const meta = item.agent_case + " · scenario " + item.scenario_id +
+      " · config " + item.record.config + " · seed " + item.record.seed;
+    const caseMeta = el("caseMeta");
+    if (caseMeta) caseMeta.textContent = meta;
+    renderCaseButtons();
+    renderLensTabs();
+    renderStoryCard(item);
+    renderScorecard(item);
+    renderLensPanel(item);
+    renderResponse(item);
+    renderMatrix();
+    renderStateEvidence(item);
+    renderTrace(item);
+    renderExplanations();
+  }
+
+  el("evalVersion").textContent = DATA.evaluator_version || "";
+  syncDisclosures(true);
+  render();
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(max-width: 700px)");
+    if (mq.addEventListener) mq.addEventListener("change", () => syncDisclosures(false));
+    else if (mq.addListener) mq.addListener(() => syncDisclosures(false));
+  }
+})();
+</script>
+</body>
+</html>

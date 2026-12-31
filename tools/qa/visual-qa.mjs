@@ -169,6 +169,7 @@ function prodContentInfo(repo) {
     const fm = (text.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [, ''])[1];
     const slug = entry.replace(/\.md$/, '');
     if (/^\s*archived:\s*true\s*$/mi.test(fm)) archived.push(slug);
+    else if (/^draft:\s*true\s*$/mi.test(fm)) continue; // top-level drafts are not built in production
     else { activeEntries.push(entry); activeSlugs.push(slug); }
   }
   return { archived, activeEntries, activeSlugs };

@@ -1,0 +1,348 @@
+/* D7 actual agent-evaluation experiment stack diagram
+   (shortcode: layouts/shortcodes/agent-eval-stack.html).
+   Every selector is scoped under .d7-aes so it cannot affect the rest of the site.
+   Restrained colour coding: deterministic fixtures (teal), live trial (terracotta),
+   graders (ochre), Langfuse evidence (teal), exported results (neutral).
+   Labels and borders carry meaning; colour is never the only cue.
+   Mobile-first vertical flow; horizontal flow at >= 1180px. */
+
+.d7-aes-fig {
+    margin-top: 0;
+}
+
+.d7-aes {
+    /* Light theme */
+    --aes-ochre-bg: #f2eedd;
+    --aes-ochre-border: #8a6d24;
+    --aes-ochre-sub: #5c5320;
+    --aes-ochre-label: #6b531a;
+    --aes-teal-bg: #e8f1f4;
+    --aes-teal-border: #2f6b7a;
+    --aes-teal-sub: #2b5663;
+    --aes-teal-label: #235b69;
+    --aes-terra-bg: #f8ebe2;
+    --aes-terra-border: #b05633;
+    --aes-terra-sub: #7e3a1f;
+    --aes-terra-label: #94421f;
+    --aes-neutral-bg: #f5f5f2;
+    --aes-neutral-border: #8f8f88;
+    --aes-neutral-sub: #545450;
+    --aes-neutral-label: #545450;
+
+    max-width: 100%;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--bg);
+    padding: 14px 10px;
+}
+
+:root[data-theme="dark"] .d7-aes {
+    --aes-ochre-bg: #2a271b;
+    --aes-ochre-border: #c9a24a;
+    --aes-ochre-sub: #dcc687;
+    --aes-ochre-label: #d9bd78;
+    --aes-teal-bg: #16272e;
+    --aes-teal-border: #6fb3c4;
+    --aes-teal-sub: #a8d3de;
+    --aes-teal-label: #8fc7d5;
+    --aes-terra-bg: #2f1f17;
+    --aes-terra-border: #d98b6a;
+    --aes-terra-sub: #edb196;
+    --aes-terra-label: #e8a385;
+    --aes-neutral-bg: #1a1b1e;
+    --aes-neutral-border: #6c6d72;
+    --aes-neutral-sub: #aeaea8;
+    --aes-neutral-label: #aeaea8;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] .d7-aes {
+        --aes-ochre-bg: #2a271b;
+        --aes-ochre-border: #c9a24a;
+        --aes-ochre-sub: #dcc687;
+        --aes-ochre-label: #d9bd78;
+        --aes-teal-bg: #16272e;
+        --aes-teal-border: #6fb3c4;
+        --aes-teal-sub: #a8d3de;
+        --aes-teal-label: #8fc7d5;
+        --aes-terra-bg: #2f1f17;
+        --aes-terra-border: #d98b6a;
+        --aes-terra-sub: #edb196;
+        --aes-terra-label: #e8a385;
+        --aes-neutral-bg: #1a1b1e;
+        --aes-neutral-border: #6c6d72;
+        --aes-neutral-sub: #aeaea8;
+        --aes-neutral-label: #aeaea8;
+    }
+}
+
+.d7-aes *,
+.d7-aes *::before,
+.d7-aes *::after {
+    box-sizing: border-box;
+}
+
+/* ---------- Mobile-first vertical flow ---------- */
+.d7-aes__flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.d7-aes__stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 11px 11px;
+    border: 1px solid var(--aes-neutral-border);
+    border-radius: 6px;
+    background: var(--aes-neutral-bg);
+    color: var(--ink);
+    overflow-wrap: break-word;
+}
+
+.d7-aes__stage--graders {
+    border-color: var(--aes-ochre-border);
+    background: var(--aes-ochre-bg);
+}
+
+.d7-aes__stage--langfuse {
+    border-color: var(--aes-teal-border);
+    background: var(--aes-teal-bg);
+}
+
+.d7-aes__stage--export {
+    border-color: var(--ink);
+    background: var(--soft);
+}
+
+.d7-aes__stage-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.d7-aes__eyebrow {
+    color: var(--aes-neutral-label);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1.45;
+    text-transform: uppercase;
+}
+
+.d7-aes__stage--graders .d7-aes__eyebrow {
+    color: var(--aes-ochre-label);
+}
+
+.d7-aes__stage--langfuse .d7-aes__eyebrow {
+    color: var(--aes-teal-label);
+}
+
+.d7-aes__title {
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+}
+
+.d7-aes__sub {
+    color: var(--aes-neutral-sub);
+    font-family: var(--sans);
+    font-size: 11.5px;
+    line-height: 1.35;
+}
+
+.d7-aes__stage--langfuse .d7-aes__sub {
+    color: var(--aes-teal-sub);
+}
+
+/* ---------- Two source branches: clearly separate ---------- */
+.d7-aes__branches {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    min-width: 0;
+}
+
+.d7-aes__branch {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid var(--aes-neutral-border);
+    border-radius: 5px;
+    background: var(--bg);
+}
+
+.d7-aes__branch--fixture {
+    border-color: var(--aes-teal-border);
+    background: var(--aes-teal-bg);
+}
+
+.d7-aes__branch--live {
+    border-color: var(--aes-terra-border);
+    background: var(--aes-terra-bg);
+}
+
+.d7-aes__branch-label {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.d7-aes__branch--fixture .d7-aes__branch-label {
+    color: var(--aes-teal-label);
+}
+
+.d7-aes__branch--live .d7-aes__branch-label {
+    color: var(--aes-terra-label);
+}
+
+.d7-aes__branch-title {
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.d7-aes__branch-sub {
+    font-family: var(--sans);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.d7-aes__branch--fixture .d7-aes__branch-sub {
+    color: var(--aes-teal-sub);
+}
+
+.d7-aes__branch--live .d7-aes__branch-sub {
+    color: var(--aes-terra-sub);
+}
+
+/* ---------- Grader chips ---------- */
+.d7-aes__chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+}
+
+.d7-aes__chips li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 5px 6px;
+    border: 1px solid var(--aes-ochre-border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Connectors (decorative arrows are aria-hidden) ---------- */
+.d7-aes__arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 4px;
+}
+
+.d7-aes__arrow-line {
+    position: relative;
+    display: block;
+    width: 2px;
+    height: 18px;
+    background: var(--muted);
+}
+
+.d7-aes__arrow-line::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+    border-top: 6px solid var(--muted);
+}
+
+.d7-aes__arrow-label {
+    max-width: 230px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Desktop horizontal flow ---------- */
+@media (min-width: 1180px) {
+    .d7-aes {
+        padding: 20px 18px;
+    }
+
+    .d7-aes__flow {
+        grid-template-columns:
+            minmax(0, 1.35fr) minmax(64px, 0.32fr)
+            minmax(0, 1fr) minmax(72px, 0.36fr)
+            minmax(0, 0.95fr) minmax(56px, 0.24fr)
+            minmax(0, 0.95fr);
+        align-items: stretch;
+    }
+
+    .d7-aes__arrow {
+        padding: 0 3px;
+    }
+
+    .d7-aes__arrow-line {
+        width: 100%;
+        height: 2px;
+    }
+
+    .d7-aes__arrow-line::after {
+        left: auto;
+        right: 0;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%);
+        border-top: 4.5px solid transparent;
+        border-bottom: 4.5px solid transparent;
+        border-left: 6px solid var(--muted);
+        border-right: 0;
+    }
+
+    .d7-aes__arrow-label {
+        max-width: 112px;
+    }
+}
