@@ -43,7 +43,11 @@
             {{- $summary := partial "d7/summary.html" . }}
             {{- $summary = $summary | truncate 190 }}
             {{- $time := partial "d7/time-label.html" (dict "page" . "format" $format) }}
-            {{- $media := partial "d7/stream-media.html" (dict "page" . "format" $format) }}
+            {{- $media := "" }}
+            {{- if ne .Params.hideStreamMedia true }}
+                {{- $media = partial "d7/stream-media.html" (dict "page" . "format" $format) }}
+            {{- end }}
+            {{- $playLabel := .Params.streamPlayLabel | default .Title }}
             {{- $cover := partial "d7/cover.html" (dict "page" . "variant" "stream") }}
             <li class="stream-item{{ if $cover }} stream-item--cover{{ end }}" data-stream-item data-format="{{ $format }}">
                 <div class="stream-item-head">
@@ -54,6 +58,9 @@
                 <div class="stream-copy">
                     <h2 class="stream-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
                     {{- with $summary }}<p class="stream-excerpt">{{ . }}</p>{{ end }}
+                    {{- if and .Params.hideStreamMedia (eq $format "interactive") }}
+                    <p class="stream-play"><a class="stream-play-link" href="{{ .RelPermalink }}" aria-label="Play game: {{ $playLabel }}">Play game <span aria-hidden="true">→</span></a></p>
+                    {{- end }}
                 </div>
                 {{- with $media }}
                 <div class="stream-media">{{ . | safeHTML }}</div>
