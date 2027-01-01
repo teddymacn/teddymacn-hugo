@@ -1,0 +1,42 @@
+# Patchwork Cove wooden sea ramp (Bob 2.0 source) — local ramp space.
+# Local origin at the ramp centre at water level; +X = across the ramp, -Y = up-ramp (forward),
+# Z up. convert.mjs places it at PC_WORLD.ramp (r.x, 0, r.z) with yaw atan2(r.dx, r.dz),
+# matching the classic ramp deck heights, side walls, rails, back wall and chevron arrows.
+# Slope: 2L=5.2 along, H=1.15 rise, deck surface z = 0.1 + ((along+2.6)/5.2)*1.15.
+# Pipe Y = -along, so y=+2.6 is the low end (deck z=0.1) and y=-2.6 the high end (deck z=1.25).
+
+# ---- deck planks (6 alternating strips along the slope; top surface on deckY) ----
+plank_0 = box(3.2, 0.887, 0.14) | rot(-12.47, 0, 0) | move(0, 2.167, 0.126) | mat("wood", color="#c48a4a")
+plank_1 = box(3.2, 0.887, 0.14) | rot(-12.47, 0, 0) | move(0, 1.3, 0.317) | mat("wood", color="#e6b978")
+plank_2 = box(3.2, 0.887, 0.14) | rot(-12.47, 0, 0) | move(0, 0.433, 0.509) | mat("wood", color="#c48a4a")
+plank_3 = box(3.2, 0.887, 0.14) | rot(-12.47, 0, 0) | move(0, -0.433, 0.701) | mat("wood", color="#e6b978")
+plank_4 = box(3.2, 0.887, 0.14) | rot(-12.47, 0, 0) | move(0, -1.3, 0.892) | mat("wood", color="#c48a4a")
+plank_5 = box(3.2, 0.887, 0.14) | rot(-12.47, 0, 0) | move(0, -2.167, 1.084) | mat("wood", color="#e6b978")
+
+# ---- side walls (solid wedge panels following the slope) ----
+wall_l = box(0.16, 5.33, 0.9) | rot(-12.47, 0, 0) | move(-1.64, 0, 0.225) | mat("wood", color="#a87845")
+wall_r = box(0.16, 5.33, 0.9) | rot(-12.47, 0, 0) | move(1.64, 0, 0.225) | mat("wood", color="#a87845")
+
+# ---- wooden rails + posts ----
+rail_l = box(0.16, 5.46, 0.18) | rot(-12.47, 0, 0) | move(-1.52, 0, 0.855) | mat("wood", color="#7a5230")
+rail_r = box(0.16, 5.46, 0.18) | rot(-12.47, 0, 0) | move(1.52, 0, 0.855) | mat("wood", color="#7a5230")
+post_a = box(0.14, 0.14, 0.56) | rot(-12.47, 0, 0) | move(-1.52, 2.36, 0.403) | mat("wood", color="#7a5230")
+post_b = box(0.14, 0.14, 0.56) | rot(-12.47, 0, 0) | move(1.52, 2.36, 0.403) | mat("wood", color="#7a5230")
+post_c = box(0.14, 0.14, 0.56) | rot(-12.47, 0, 0) | move(-1.52, -2.36, 1.178) | mat("wood", color="#7a5230")
+post_d = box(0.14, 0.14, 0.56) | rot(-12.47, 0, 0) | move(1.52, -2.36, 1.178) | mat("wood", color="#7a5230")
+
+# ---- back wall at the high end ----
+back_wall = box(3.28, 0.26, 1.25) | move(0, -2.72, 0.625) | mat("wood", color="#a87845")
+back_trim = box(3.38, 0.3, 0.16) | move(0, -2.72, 1.27) | mat("wood", color="#7a5230")
+
+# ---- support posts at the high end ----
+support_l = cyl(0.15, 2.3, segs=5, z0=-0.8) | move(-1.48, -2.35, 0) | mat("wood", color="#7a5230")
+support_r = cyl(0.15, 2.3, segs=5, z0=-0.8) | move(1.48, -2.35, 0) | mat("wood", color="#7a5230")
+
+# ---- chevron arrows pointing up-ramp (-Y), sitting just above the deck surface ----
+arrow_a_l = box(0.22, 0.8, 0.05) | rot(0, 0, 35) | rot(-12.47, 0, 0) | move(-0.26, 1.1, 0.477) | mat("plastic", color="#fff2db")
+arrow_a_r = box(0.22, 0.8, 0.05) | rot(0, 0, -35) | rot(-12.47, 0, 0) | move(0.26, 1.1, 0.477) | mat("plastic", color="#fff2db")
+arrow_b_l = box(0.22, 0.8, 0.05) | rot(0, 0, 35) | rot(-12.47, 0, 0) | move(-0.26, -0.2, 0.764) | mat("plastic", color="#fff2db")
+arrow_b_r = box(0.22, 0.8, 0.05) | rot(0, 0, -35) | rot(-12.47, 0, 0) | move(0.26, -0.2, 0.764) | mat("plastic", color="#fff2db")
+arrow_c_l = box(0.22, 0.8, 0.05) | rot(0, 0, 35) | rot(-12.47, 0, 0) | move(-0.26, -1.35, 1.019) | mat("plastic", color="#fff2db")
+arrow_c_r = box(0.22, 0.8, 0.05) | rot(0, 0, -35) | rot(-12.47, 0, 0) | move(0.26, -1.35, 1.019) | mat("plastic", color="#fff2db")

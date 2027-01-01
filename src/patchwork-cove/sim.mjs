@@ -101,6 +101,43 @@ function pcCarriedValue(s) {
   return v;
 }
 
+// Objective / win predicate: collect ALL crates and bank ALL of their value before the bell.
+// Targets are derived from the live crate list (never hard-coded thresholds).
+function pcObjective(s) {
+  let totalValue = 0, collected = 0, collectedValue = 0;
+  for (const c of s.crates) {
+    totalValue += c.value;
+    if (c.collected) { collected++; collectedValue += c.value; }
+  }
+  const totalCrates = s.crates.length;
+  const bankedCrates = s.bankedCrates || 0;
+  const carriedCrates = s.carried.length;
+  const carriedValue = pcCarriedValue(s);
+  const allCollected = totalCrates > 0 && collected === totalCrates;
+  const allBanked = allCollected && carriedCrates === 0 && bankedCrates === totalCrates && s.banked === totalValue;
+  return {
+    totalCrates, totalValue, collected, collectedValue,
+    bankedCrates, bankedValue: s.banked,
+    carriedCrates, carriedValue,
+    remainingCrates: totalCrates - collected,
+    allCollected, allBanked,
+  };
+}
+
+function pcCheckVictory(s) {
+  if (s.status !== 'running') return false;
+  if (s.carried.length !== 0) return false;
+  const totalCrates = s.crates.length;
+  if (totalCrates === 0) return false;
+  let totalValue = 0, collected = 0;
+  for (const c of s.crates) {
+    totalValue += c.value;
+    if (c.collected) collected++;
+    else return false;
+  }
+  return collected === totalCrates && s.banked === totalValue && (s.bankedCrates || 0) === totalCrates;
+}
+
 function pcResetSim(s, seed) {
   const W = PC_WORLD;
   const n = Number(seed);
@@ -113,6 +150,7 @@ function pcResetSim(s, seed) {
   s.elapsed = 0;
   s.remaining = PC_DURATION;
   s.banked = 0;
+  s.bankedCrates = 0;
   s.score = 0;
   s.carried = [];
   s.lostIds = [];
@@ -130,6 +168,9 @@ function pcResetSim(s, seed) {
   s.orcaEvents = [];
   s.orcaActive = null;
   s.endedAt = -1;
+  s.winAt = -1;
+  s.totalCrates = 0;
+  s.totalValue = 0;
 
   // Crates: 9 yellow + 1 seeded water bonus + 1 fixed ramp-jump bonus.
   s.crates = [];
@@ -161,6 +202,8 @@ function pcResetSim(s, seed) {
     x: r.x + r.dx * (r.halfLen + r.jumpAhead), z: r.z + r.dz * (r.halfLen + r.jumpAhead),
     y: r.jumpHeight, air: true, collected: false, collectedAt: -1,
   });
+  s.totalCrates = s.crates.length;
+  for (const c of s.crates) s.totalValue += c.value;
 
   s.boat = {
     x: W.start.x, z: W.start.z, y: 0, heading: W.start.heading,
@@ -181,6 +224,7 @@ function pcCreateSim(seed) {
 
 function pcSetInput(s, o) {
   if (!o) return s.input;
+  if (s.status === 'won' || s.status === 'ended') return s.input;
   if (o.x !== undefined) s.input.x = pcClamp(+o.x || 0, -1, 1);
   if (o.y !== undefined) s.input.y = pcClamp(+o.y || 0, -1, 1);
   if (o.boost !== undefined) s.input.boost = !!o.boost;
@@ -424,6 +468,7 @@ function pcStepSim(s, dt) {
     const value = pcCarriedValue(s);
     const count = s.carried.length;
     s.banked += value;
+    s.bankedCrates += count;
     s.score = s.banked;
     s.bankCount++;
     s.carried.length = 0;
@@ -473,6 +518,18 @@ function pcStepSim(s, dt) {
   b.lift += b.liftVel * dt;
   b.speed = vf;
   pcUpdatePose(s, boosting, pcClamp(steer, -1, 1), vf);
+
+  // Victory: all crates collected and banked. Evaluated before timeout so a bank on the
+  // final frame (elapsed reaches 60.0) wins the tie instead of being lost at the bell.
+  if (pcCheckVictory(s)) {
+    s.status = 'won';
+    s.winAt = s.time;
+    s.remaining = PC_DURATION - s.elapsed;
+    s.boost.active = false;
+    s.input.x = 0; s.input.y = 0; s.input.boost = false;
+    if (s.orcaActive) s.orcaActive.done = true;
+    return;
+  }
 
   // Timeout: unbanked cargo is lost; final score is the banked score only.
   if (s.elapsed >= PC_DURATION - 1e-9) {
@@ -525,7 +582,9 @@ function pcSnapshot(s) {
     seed: s.seed,
     status: s.status,
     time: s.time, elapsed: s.elapsed, remaining: s.remaining, duration: PC_DURATION,
-    score: s.banked, banked: s.banked,
+    score: s.banked, banked: s.banked, bankedCrates: s.bankedCrates,
+    winAt: s.winAt,
+    objective: pcObjective(s),
     carried: { count: carriedIds.length, value: carriedValue, ids: carriedIds },
     lost: { count: s.lostCount, value: s.lostValue, ids: s.lostIds.slice() },
     cratesCollected: collectedCount,
@@ -545,7 +604,7 @@ function pcSnapshot(s) {
     stats: {
       bankCount: s.bankCount, rampJumps: s.rampJumps,
       orcaSurfaced: s.orcaSurfaced, orcaReached: s.orcaReached,
-      boostUsed: s.boostUsed, endedAt: s.endedAt,
+      boostUsed: s.boostUsed, endedAt: s.endedAt, winAt: s.winAt,
     },
   };
 }
@@ -558,15 +617,22 @@ function pcSummarize(s) {
     if (c.kind === 'yellow') yellow++;
     else { bonus++; if (c.kind === 'jump') jumpBonus = true; }
   }
+  const finished = s.status === 'ended' || s.status === 'won';
   return {
     seed: s.seed,
     status: s.status,
+    won: s.status === 'won',
+    outcome: s.status === 'won' ? 'win' : s.status === 'ended' ? 'timeout' : null,
     time: +s.time.toFixed(4),
     elapsed: +s.elapsed.toFixed(4),
     remaining: +s.remaining.toFixed(4),
+    winRemaining: s.status === 'won' ? +s.remaining.toFixed(4) : null,
     score: s.banked,
     banked: s.banked,
-    finalScore: s.status === 'ended' ? s.banked : null,
+    finalScore: finished ? s.banked : null,
+    bankedCrates: s.bankedCrates,
+    totalCrates: s.crates.length,
+    totalValue: s.totalValue,
     carriedCount: s.carried.length,
     carriedValue: pcCarriedValue(s),
     lostCount: s.lostCount,
@@ -587,5 +653,5 @@ function pcSummarize(s) {
 export {
   PC_DT, PC_DURATION, PC_DEFAULT_SEED, PC_WORLD,
   pcClamp, pcMakeRng, pcWaterHeight, pcCreateSim, pcResetSim, pcSetInput, pcStepSim,
-  pcSnapshot, pcSummarize, pcRampCoords,
+  pcSnapshot, pcSummarize, pcRampCoords, pcObjective, pcCheckVictory,
 };

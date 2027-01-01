@@ -1,0 +1,39 @@
+# Patchwork Cove lighthouse landmark (Bob 2.0 source) — toy-harbour tower with glowing lantern.
+# Local origin at the tower base centre; Z up; door faces local -Y (Bob forward -> +Z in GLB).
+# convert.mjs places it at the exact classic lighthouse position (19.4, 1.5, -12.4) and yaws
+# the door toward the bank ring; no collision/position changes.
+
+# ---- stone plinth + tower ----
+plinth = cyl(1.95, 0.5, segs=10, z0=0) | mat("concrete", color="#b3bac4")
+tower = cone(1.32, 0.92, 4.6, segs=10, z0=0.5) | mat("plastic", color="#f7f5ee")
+
+# ---- red bands ----
+band_low = cone(1.26, 1.14, 0.82, segs=10, z0=1.04) | mat("plastic", color="#cc4a3d")
+band_high = cone(1.08, 1.0, 0.78, segs=10, z0=3.03) | mat("plastic", color="#cc4a3d")
+
+# ---- gallery deck + railing ----
+gallery = cyl(1.42, 0.24, segs=10, z0=5.06) | mat("plastic", color="#a33833")
+rail_ring = torus(1.3, 0.055, segs=10, rings=3) | move(0, 0, 5.7) | mat("plastic", color="#f7f5ee")
+rail_post_a = cyl(0.05, 0.5, segs=4, z0=5.3) | move(1.28, 0, 0) | mat("plastic", color="#f7f5ee")
+rail_post_b = cyl(0.05, 0.5, segs=4, z0=5.3) | move(-1.28, 0, 0) | mat("plastic", color="#f7f5ee")
+rail_post_c = cyl(0.05, 0.5, segs=4, z0=5.3) | move(0, 1.28, 0) | mat("plastic", color="#f7f5ee")
+rail_post_d = cyl(0.05, 0.5, segs=4, z0=5.3) | move(0, -1.28, 0) | mat("plastic", color="#f7f5ee")
+
+# ---- lantern room (glowing) + dark mullions ----
+lamp = cyl(0.68, 0.78, segs=8, z0=5.3) | mat("neon", color="#ffe08a")
+lamp_cap = cyl(0.76, 0.12, segs=8, z0=6.02) | mat("plastic", color="#a33833")
+mullion_a = box(0.09, 0.09, 0.78) | move(0.66, 0, 5.69) | mat("plastic", color="#a33833")
+mullion_b = box(0.09, 0.09, 0.78) | move(-0.66, 0, 5.69) | mat("plastic", color="#a33833")
+mullion_c = box(0.09, 0.09, 0.78) | move(0, 0.66, 5.69) | mat("plastic", color="#a33833")
+mullion_d = box(0.09, 0.09, 0.78) | move(0, -0.66, 5.69) | mat("plastic", color="#a33833")
+
+# ---- red roof + gold finial ----
+roof = cone(1.08, 0.06, 0.98, segs=10, z0=6.12) | mat("plastic", color="#cc4a3d")
+finial = sphere(0.15, segs=5, rings=3) | move(0, 0, 7.16) | mat("gold", color="#ffd65a")
+
+# ---- door facing local forward (-Y) + trim + tower windows ----
+door = box(0.86, 0.24, 1.6) | move(0, -1.24, 0.98) | mat("wood", color="#6b4a2e")
+door_trim = box(1.08, 0.3, 0.18) | move(0, -1.24, 1.84) | mat("plastic", color="#fff2db")
+door_knob = sphere(0.08, segs=4, rings=3) | move(0.26, -1.38, 0.98) | mat("gold", color="#ffd65a")
+window_a = box(0.3, 0.18, 0.5) | move(0, -1.16, 2.55) | mat("glass", color="#3f7aa8")
+window_b = box(0.3, 0.18, 0.5) | move(0, -1.02, 4.05) | mat("glass", color="#3f7aa8")

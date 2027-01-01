@@ -125,6 +125,31 @@ html, body {
 .card h1, .card h2 { margin: 0; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; color: var(--ink); }
 .card h1 { font-size: clamp(22px, 4.2vw, 36px); }
 .card h2 { font-size: clamp(22px, 4vw, 32px); }
+#ov-win { background: radial-gradient(ellipse at center, rgba(16, 82, 74, 0.34), rgba(5, 20, 38, 0.78)); }
+#ov-win .card {
+  position: relative; overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, #fffbe6 0%, #ffe9a8 48%, #ffd15c 100%);
+  border-color: #ff9f2e;
+  box-shadow: 0 9px 0 rgba(124, 64, 8, 0.42), 0 22px 52px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  animation: win-pop 0.42s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+#ov-win .card::before {
+  content: ""; position: absolute; inset: -42% -18% auto; height: 72%; pointer-events: none;
+  background: repeating-conic-gradient(from -8deg at 50% 100%, rgba(255, 255, 255, 0.34) 0deg 8deg, transparent 8deg 20deg);
+  opacity: 0.7;
+}
+#ov-win .card > * { position: relative; }
+.win-kicker { background: linear-gradient(#2fb7a0, #167f6e); box-shadow: 0 3px 0 rgba(10, 82, 70, 0.5); }
+#ov-win h2 { color: #7a3c00; font-size: clamp(32px, 7vw, 48px); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65); }
+#ov-win .win-sub { margin: 6px auto 0; max-width: 40ch; font-size: clamp(12.5px, 1.7vw, 15px); line-height: 1.4; color: #6a4a16; font-weight: 800; }
+#ov-win .final-score { color: #167f6e; margin: 2px 0 0; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
+#ov-win .final-label { color: #7a5a24; }
+#ov-win .stats { margin: 10px 0 8px; }
+#ov-win .stat-box { background: rgba(122, 76, 14, 0.12); }
+#ov-win .stat-box span { color: #7a5a24; }
+#ov-win .stat-box b { color: #5b3200; }
+#ov-win .seed-line { color: #7a5a24; }
+@keyframes win-pop { from { transform: scale(0.86) translateY(10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
 .kicker {
   display: inline-block; margin: 6px 0 2px; padding: 3px 14px; border-radius: 999px;
   background: linear-gradient(#e65a4c, #c93c31); color: #fff8ec; font-weight: 900;
@@ -209,18 +234,18 @@ kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink)
   .chip { min-height: 32px; padding: 3px 10px; }
 }
 @media (max-height: 420px) {
-  /* Compact End overlay (260px feed cards, 340px mobile feed cards, landscape phones). */
-  #ov-end .card { padding: 9px 14px; border-radius: 16px; }
-  #ov-end h2 { font-size: clamp(16px, 3vw, 20px); }
-  #ov-end .final-score { font-size: clamp(24px, 5vw, 30px); margin: 0; }
-  #ov-end .final-label { font-size: 9.5px; }
-  #ov-end .lost-note { display: none; }
-  #ov-end .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 5px 0 5px; }
-  #ov-end .stat-box { padding: 4px 7px; border-radius: 9px; }
-  #ov-end .stat-box span { font-size: 8.5px; letter-spacing: 0.04em; line-height: 1.15; }
-  #ov-end .stat-box b { font-size: 14px; line-height: 1.15; }
-  #ov-end .seed-line { margin-top: 4px; font-size: 10px; }
-  #ov-end .btn { margin-top: 2px; }
+  /* Compact End/Win overlays (260px feed cards, 340px mobile feed cards, landscape phones). */
+  #ov-end .card, #ov-win .card { padding: 9px 14px; border-radius: 16px; }
+  #ov-end h2, #ov-win h2 { font-size: clamp(16px, 3vw, 20px); }
+  #ov-end .final-score, #ov-win .final-score { font-size: clamp(24px, 5vw, 30px); margin: 0; }
+  #ov-end .final-label, #ov-win .final-label { font-size: 9.5px; }
+  #ov-end .lost-note, #ov-win .win-sub { display: none; }
+  #ov-end .stats, #ov-win .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 5px 0 5px; }
+  #ov-end .stat-box, #ov-win .stat-box { padding: 4px 7px; border-radius: 9px; }
+  #ov-end .stat-box span, #ov-win .stat-box span { font-size: 8.5px; letter-spacing: 0.04em; line-height: 1.15; }
+  #ov-end .stat-box b, #ov-win .stat-box b { font-size: 14px; line-height: 1.15; }
+  #ov-end .seed-line, #ov-win .seed-line { margin-top: 4px; font-size: 10px; }
+  #ov-end .btn, #ov-win .btn { margin-top: 2px; }
 }
 @media (max-height: 300px) {
   .overlay { padding: 6px 10px; }
@@ -231,18 +256,19 @@ kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink)
   .btn { min-height: 46px; min-width: 148px; padding: 7px 22px; font-size: 14px; }
   .chip-hint { min-height: 24px; }
   .short-hint { margin: 5px 0 2px; font-size: 11.5px; }
-  #ov-end h2 { font-size: 16px; }
-  #ov-end .final-score { font-size: 24px; }
-  #ov-end .final-label { font-size: 9px; }
-  #ov-end .stats { margin: 4px 0 4px; gap: 3px; }
-  #ov-end .stat-box { padding: 3px 6px; }
-  #ov-end .stat-box span { font-size: 8px; }
-  #ov-end .stat-box b { font-size: 13px; }
-  #ov-end .seed-line { margin-top: 3px; font-size: 9.5px; }
-  #ov-end .btn { margin-top: 2px; padding: 7px 20px; font-size: 14px; }
+  #ov-end h2, #ov-win h2 { font-size: 16px; }
+  #ov-end .final-score, #ov-win .final-score { font-size: 24px; }
+  #ov-end .final-label, #ov-win .final-label { font-size: 9px; }
+  #ov-end .stats, #ov-win .stats { margin: 4px 0 4px; gap: 3px; }
+  #ov-end .stat-box, #ov-win .stat-box { padding: 3px 6px; }
+  #ov-end .stat-box span, #ov-win .stat-box span { font-size: 8px; }
+  #ov-end .stat-box b, #ov-win .stat-box b { font-size: 13px; }
+  #ov-end .seed-line, #ov-win .seed-line { margin-top: 3px; font-size: 9.5px; }
+  #ov-end .btn, #ov-win .btn { margin-top: 2px; padding: 7px 20px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .boost-fill { transition: none; }
+  #ov-win .card { animation: none; }
 }
 </style>
 </head>
@@ -251,9 +277,9 @@ kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink)
   <canvas id="gl" aria-label="3D harbour: Teddy's tugboat, floating cargo crates, a lighthouse island and a friendly orca"></canvas>
   <div class="hud" id="hud">
     <div class="hud-top">
-      <div class="chip chip-score"><span class="k">Score</span><strong id="hud-score">0</strong></div>
-      <div class="chip chip-cargo"><span class="k">Cargo</span><strong id="hud-cargo">0</strong></div>
-      <div class="chip chip-hint" id="hud-hint">Collect crates · Bank at the lighthouse ring</div>
+      <div class="chip chip-score"><span class="k">Score</span><strong id="hud-score">0/140</strong></div>
+      <div class="chip chip-cargo"><span class="k" id="hud-cargo-label">Cargo</span><strong id="hud-cargo">0</strong></div>
+      <div class="chip chip-hint" id="hud-hint">Banked 0/11 crates · 0/140 pts — bank all 11 to win</div>
       <div class="chip chip-timer"><span class="k">Time</span><strong id="hud-time">1:00</strong></div>
       <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc or P)">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.6" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.6" fill="currentColor"/></svg>
@@ -277,7 +303,7 @@ kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink)
       <h1>Patchwork Cove</h1>
       <div class="kicker">Teddy's Tide Run</div>
       <p class="short-hint"><span class="sh-desk">WASD / arrows steer · Space boosts · Esc pauses</span><span class="sh-touch">Left pad steers · BOOST boosts · II pauses</span></p>
-      <p class="sub">A 60-second toy-harbour run. Scoop up floating cargo crates, ride the orca's waves and bank your haul inside the glowing lighthouse ring before the bell.</p>
+      <p class="sub">A 60-second toy-harbour run. Collect all 11 cargo crates (140 points) and bank them inside the glowing lighthouse ring before the bell to win. Partial hauls run to the bell and are lost.</p>
       <div class="controls">
         <div class="ctrl ctrl-desk"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>or arrow keys: steer &amp; throttle</span></div>
         <div class="ctrl ctrl-desk"><span class="keys"><kbd>Space</kbd></span><span>boost</span></div>
@@ -318,6 +344,24 @@ kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink)
       </div>
       <button id="btn-restart" class="btn" type="button">Play again</button>
       <p class="seed-line" id="end-seed">Seed 20270101</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-win" hidden>
+    <div class="card card-win">
+      <div class="kicker win-kicker">All 11 crates banked</div>
+      <h2>Victory!</h2>
+      <p class="win-sub">Teddy cleared the whole harbour before the bell.</p>
+      <div class="final-score" id="win-score">140</div>
+      <div class="final-label">Final score</div>
+      <div class="stats">
+        <div class="stat-box"><span>Time remaining</span><b id="win-time">0:00</b></div>
+        <div class="stat-box"><span>Crates banked</span><b id="win-crates">11 / 11</b></div>
+        <div class="stat-box"><span>Ramp jumps</span><b id="win-jumps">0</b></div>
+        <div class="stat-box"><span>Orca waves ridden</span><b id="win-orcas">0</b></div>
+      </div>
+      <button id="btn-replay" class="btn" type="button">Play again</button>
+      <p class="seed-line" id="win-seed">Seed 20270101 · 11 crates banked</p>
     </div>
   </div>
 

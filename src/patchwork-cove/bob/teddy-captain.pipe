@@ -1,0 +1,71 @@
+# Teddy captain (Bob 2.0 source) — forward-facing hero pass.
+# Bob axes: X right, -Y forward (face/muzzle), Z up; feet at z=0. GLB export converts to Y-up
+# with the face at +Z, so with rotY=0 in convert.mjs Teddy faces the bow (where the boat sails).
+# The follow camera sees his back: white sailor collar flap, gold buttons, big round ears and the
+# white/navy/gold captain cap keep the silhouette readable at 390px. convert.mjs groups the head
+# and waving right arm for a lightweight render-time glance/wave (single merged draw call).
+
+# ---- boots + legs ----
+boot_l = box(0.24, 0.36, 0.20) | move(-0.16, -0.06, 0.10)
+  | bevel(all, 0.06) | mat("rubber", color="#21385f")
+boot_r = box(0.24, 0.36, 0.20) | move(0.16, -0.06, 0.10)
+  | bevel(all, 0.06) | mat("rubber", color="#21385f")
+leg_l = cyl(0.12, 0.20, segs=6, z0=0.16) | move(-0.15, 0.02, 0)
+  | mat("fabric", color="#21385f")
+leg_r = cyl(0.12, 0.20, segs=6, z0=0.16) | move(0.15, 0.02, 0)
+  | mat("fabric", color="#21385f")
+
+# ---- captain's coat (royal blue to contrast red bonus crates; white hem/collar, gold buttons) ----
+coat = box(0.66, 0.48, 0.58) | move(0, 0, 0.56)
+  | bevel(all, 0.14, segs=2) | mat("fabric", color="#2a4b9b")
+coat_hem = box(0.70, 0.52, 0.10) | move(0, 0, 0.30)
+  | mat("fabric", color="#fff2db")
+back_collar = box(0.42, 0.06, 0.16) | move(0, 0.245, 0.80)
+  | mat("fabric", color="#fff2ee")
+buttons = sphere(0.05, segs=4, rings=3, at=[(0, 0.255, 0.42), (0, 0.255, 0.54), (0, 0.255, 0.66)])
+  | mat("gold", color="#ffd65a")
+
+# ---- white sailor collar ----
+collar = torus(0.25, 0.075, segs=8, rings=4) | move(0, 0, 0.90)
+  | mat("fabric", color="#fff2ee")
+
+# ---- arms: one paw resting, one raised in a friendly wave ----
+sleeve_l = sphere(0.15, segs=5, rings=3) | move(-0.41, 0.0, 0.72)
+  | mat("fabric", color="#2a4b9b")
+paw_l = sphere(0.13, segs=5, rings=3) | move(-0.43, -0.12, 0.56)
+  | mat("skin", color="#e0a645")
+sleeve_r = sphere(0.15, segs=5, rings=3) | move(0.43, -0.02, 0.86)
+  | mat("fabric", color="#2a4b9b")
+paw_r = sphere(0.13, segs=5, rings=3) | move(0.48, -0.10, 1.08)
+  | mat("skin", color="#e0a645")
+
+# ---- big bear head, round ears, muzzle, nose, eyes ----
+head = sphere(0.40, segs=10, rings=6) | move(0, 0, 1.28)
+  | mat("skin", color="#e0a645")
+ear_l = sphere(0.15, segs=8, rings=5) | move(-0.35, 0.0, 1.60)
+  | mat("skin", color="#e0a645")
+ear_r = sphere(0.15, segs=8, rings=5) | move(0.35, 0.0, 1.60)
+  | mat("skin", color="#e0a645")
+ear_in_l = sphere(0.08, segs=5, rings=3) | move(-0.35, -0.09, 1.60)
+  | mat("skin", color="#f7d699")
+ear_in_r = sphere(0.08, segs=5, rings=3) | move(0.35, -0.09, 1.60)
+  | mat("skin", color="#f7d699")
+muzzle = sphere(0.20, segs=6, rings=4) | move(0, -0.33, 1.16)
+  | mat("skin", color="#f7d699")
+nose = sphere(0.075, segs=5, rings=3) | move(0, -0.50, 1.20)
+  | mat("rubber", color="#1a1f29")
+eyes = sphere(0.055, segs=4, rings=3, at=[(-0.15, -0.345, 1.36), (0.15, -0.345, 1.36)])
+  | mat("rubber", color="#1a1f29")
+
+# ---- big captain's cap (white crown, navy band, gold trim + badge, dark visor) ----
+hat_band = cyl(0.38, 0.18, segs=10, z0=1.60) | move(0, 0, 0)
+  | mat("fabric", color="#21385f")
+hat_crown = cone(0.36, 0.43, 0.22, segs=10, z0=1.76) | move(0, 0.02, 0)
+  | mat("fabric", color="#f7f5ee")
+hat_trim = torus(0.385, 0.032, segs=8, rings=4) | move(0, 0, 1.66)
+  | mat("gold", color="#ffd65a")
+hat_visor = box(0.52, 0.30, 0.06) | move(0, -0.38, 1.61)
+  | rot(-10, 0, 0, origin=(0, -0.22, 1.61))
+  | mat("rubber", color="#16233d")
+hat_badge = sphere(0.08, segs=5, rings=3) | move(0, -0.39, 1.74)
+  | mat("gold", color="#ffd65a")

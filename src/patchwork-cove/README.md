@@ -43,6 +43,14 @@ prefixed (`PC_`, `pc*`, `R.`) to stay collision-free.
 
 - 60-second seeded run. 9 yellow crates (10 pts) + 2 bonus crates (25 pts): one seeded in open water,
   one floating over the sea-ramp jump arc. 140 points total, 115 reachable without the ramp.
+- **Immediate victory (Bob edition):** `pcCheckVictory(s)` ends the run the moment every crate is
+  collected, nothing is carried and the banked value equals the total crate value (140, derived from
+  the crate list). The check runs after pickup/bank and before timeout, so a bank on the final 60.0 s
+  step wins the tie; partial 115-point or unbanked runs still lose on the existing "Time's up!" card.
+  On victory the timer, controls, physics and score freeze and a Victory screen shows final score,
+  remaining time and replay. The HUD shows score X/140, banked X/11 crates and an Unbanked cargo cue.
+- The original Classic standalone (`.artifacts/final/patchwork-cove-classic.html`, baseline hash
+  `b58a8329…36b1`) remains the untouched 60-second score challenge with no explicit win state.
 - Score only increases when cargo is banked inside the glowing lighthouse ring. Unbanked cargo at the
   bell is lost and reported on the end card.
 - The wooden sea ramp launches the boat (vertical arc + landing splash); the jump bonus crate can only

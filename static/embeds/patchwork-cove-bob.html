@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Patchwork Cove: Teddy's Tide Run — playable 3D harbour game</title>
+<style>
+:root {
+  --navy: #12283f;
+  --navy-2: #1c3a5c;
+  --cream: #fff6e4;
+  --cream-2: #ffe9c4;
+  --gold: #ffd15c;
+  --gold-2: #f0a72c;
+  --red: #d8453a;
+  --red-2: #b7332a;
+  --teal: #27b6c9;
+  --ink: #17324f;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #0d4a63; color: var(--cream);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.game {
+  position: fixed; inset: 0; overflow: hidden; outline: none; touch-action: none;
+  background: linear-gradient(#79c4ee 0%, #bfe7f7 42%, #2a97b6 43%, #0f6f8f 100%);
+}
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: clamp(8px, 1.5vw, 16px); }
+.hud-top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 38px;
+  padding: 5px 12px; border-radius: 14px;
+  background: rgba(12, 36, 60, 0.84); border: 2px solid rgba(255, 226, 170, 0.32);
+  box-shadow: 0 3px 0 rgba(5, 18, 32, 0.45); color: var(--cream);
+}
+.chip .k { font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--gold); }
+.chip strong { font-size: clamp(17px, 2.2vw, 22px); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.chip-cargo.has-cargo { border-color: var(--gold); background: rgba(46, 34, 10, 0.88); }
+.chip-cargo.has-cargo strong { color: var(--gold); }
+.chip-timer.low { border-color: #ff8f7e; background: rgba(86, 22, 18, 0.9); }
+.chip-timer.low strong { color: #ffb3a6; }
+.chip-hint {
+  flex: 1 1 160px; justify-content: center; min-width: 0; text-align: center;
+  font-size: clamp(11px, 1.35vw, 14px); font-weight: 700; color: #e9f7ff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 14px;
+}
+.icon-btn {
+  pointer-events: auto; flex: 0 0 auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin-left: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 14px; border: 2px solid rgba(255, 226, 170, 0.36); cursor: pointer;
+  background: rgba(12, 36, 60, 0.86); color: var(--cream); box-shadow: 0 3px 0 rgba(5, 18, 32, 0.45);
+  touch-action: manipulation; padding: 0;
+}
+.icon-btn:hover { background: rgba(28, 58, 92, 0.95); }
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(5, 18, 32, 0.45); }
+.icon-btn:focus-visible, .btn:focus-visible, .boost-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.boost-wrap {
+  position: absolute; left: 50%; bottom: clamp(10px, 2.2vh, 20px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  opacity: 0; transition: opacity 0.18s ease;
+}
+.game[data-status="running"] .boost-wrap { opacity: 1; }
+.boost-meter {
+  width: clamp(92px, 20vw, 190px); height: 12px; border-radius: 999px; overflow: hidden;
+  background: rgba(10, 28, 46, 0.82); border: 2px solid rgba(255, 226, 170, 0.45); box-shadow: 0 2px 0 rgba(5, 18, 32, 0.4);
+}
+.boost-fill {
+  display: block; width: 100%; height: 100%; transform-origin: 0 50%; transform: scaleX(1);
+  background: linear-gradient(90deg, #ffd15c, #ff9a3c); transition: transform 0.08s linear;
+}
+.boost-meter.active .boost-fill { background: linear-gradient(90deg, #fff3a8, #ffb347); }
+.boost-meter.low .boost-fill { background: linear-gradient(90deg, #ff9a8a, #d8453a); }
+.boost-key { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fff3dc; text-shadow: 0 1px 2px rgba(4, 16, 28, 0.8); }
+.game.touch .boost-key { display: none; }
+.game.touch .boost-wrap { left: 50%; bottom: clamp(8px, 2vh, 18px); }
+.touch-controls { display: none; }
+.game.touch[data-status="running"] .touch-controls { display: block; }
+.joystick {
+  position: absolute; left: clamp(12px, 3vw, 28px); bottom: clamp(14px, 3vh, 28px);
+  width: clamp(96px, 23vw, 132px); aspect-ratio: 1 / 1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 246, 228, 0.26), rgba(12, 36, 60, 0.62));
+  border: 2px solid rgba(255, 232, 190, 0.6); box-shadow: 0 4px 0 rgba(5, 18, 32, 0.4), inset 0 0 18px rgba(5, 18, 32, 0.35);
+  pointer-events: auto; touch-action: none; cursor: grab;
+}
+.joystick svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; pointer-events: none; }
+.joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1 / 1; margin: -22% 0 0 -22%;
+  border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff8e8, #ffd15c 70%, #eaa42e);
+  border: 2px solid rgba(90, 52, 16, 0.5); box-shadow: 0 3px 0 rgba(90, 52, 16, 0.45);
+  pointer-events: none; will-change: transform;
+}
+.boost-btn {
+  position: absolute; right: clamp(12px, 3vw, 28px); bottom: clamp(14px, 3vh, 28px);
+  width: clamp(86px, 21vw, 118px); aspect-ratio: 1 / 1; border-radius: 50%;
+  border: 3px solid #ffe6c4; cursor: pointer; pointer-events: auto; touch-action: none; padding: 0;
+  background: radial-gradient(circle at 38% 30%, #ff9a7c, #e2503f 58%, #b7332a);
+  color: #fff8ec; font: inherit; font-weight: 900; font-size: clamp(12px, 2.6vw, 15px); letter-spacing: 0.06em;
+  box-shadow: 0 5px 0 rgba(84, 24, 18, 0.75), 0 8px 18px rgba(5, 18, 32, 0.35);
+  text-shadow: 0 1px 0 rgba(84, 24, 18, 0.6);
+}
+.boost-btn.pressed, .boost-btn:active { transform: translateY(3px) scale(0.97); box-shadow: 0 2px 0 rgba(84, 24, 18, 0.75); filter: brightness(1.12); }
+.boost-btn.low { opacity: 0.62; filter: saturate(0.6); }
+.boost-btn.low.pressed { opacity: 0.85; }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  padding: clamp(8px, 2.2vw, 22px);
+  background: radial-gradient(ellipse at center, rgba(8, 30, 52, 0.28), rgba(5, 20, 38, 0.72));
+}
+.overlay[hidden] { display: none; }
+.card {
+  width: min(560px, 100%); max-height: 100%; overflow: auto; touch-action: pan-y;
+  background: linear-gradient(#fffaf0, #ffeccb); color: var(--ink);
+  border-radius: 22px; border: 3px solid var(--gold);
+  box-shadow: 0 9px 0 rgba(92, 46, 18, 0.38), 0 20px 44px rgba(0, 0, 0, 0.38);
+  padding: clamp(14px, 2.6vw, 26px); text-align: center;
+}
+.card h1, .card h2 { margin: 0; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; color: var(--ink); }
+.card h1 { font-size: clamp(22px, 4.2vw, 36px); }
+.card h2 { font-size: clamp(22px, 4vw, 32px); }
+#ov-win { background: radial-gradient(ellipse at center, rgba(16, 82, 74, 0.34), rgba(5, 20, 38, 0.78)); }
+#ov-win .card {
+  position: relative; overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, #fffbe6 0%, #ffe9a8 48%, #ffd15c 100%);
+  border-color: #ff9f2e;
+  box-shadow: 0 9px 0 rgba(124, 64, 8, 0.42), 0 22px 52px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  animation: win-pop 0.42s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+#ov-win .card::before {
+  content: ""; position: absolute; inset: -42% -18% auto; height: 72%; pointer-events: none;
+  background: repeating-conic-gradient(from -8deg at 50% 100%, rgba(255, 255, 255, 0.34) 0deg 8deg, transparent 8deg 20deg);
+  opacity: 0.7;
+}
+#ov-win .card > * { position: relative; }
+.win-kicker { background: linear-gradient(#2fb7a0, #167f6e); box-shadow: 0 3px 0 rgba(10, 82, 70, 0.5); }
+#ov-win h2 { color: #7a3c00; font-size: clamp(32px, 7vw, 48px); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65); }
+#ov-win .win-sub { margin: 6px auto 0; max-width: 40ch; font-size: clamp(12.5px, 1.7vw, 15px); line-height: 1.4; color: #6a4a16; font-weight: 800; }
+#ov-win .final-score { color: #167f6e; margin: 2px 0 0; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
+#ov-win .final-label { color: #7a5a24; }
+#ov-win .stats { margin: 10px 0 8px; }
+#ov-win .stat-box { background: rgba(122, 76, 14, 0.12); }
+#ov-win .stat-box span { color: #7a5a24; }
+#ov-win .stat-box b { color: #5b3200; }
+#ov-win .seed-line { color: #7a5a24; }
+@keyframes win-pop { from { transform: scale(0.86) translateY(10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.kicker {
+  display: inline-block; margin: 6px 0 2px; padding: 3px 14px; border-radius: 999px;
+  background: linear-gradient(#e65a4c, #c93c31); color: #fff8ec; font-weight: 900;
+  font-size: clamp(11px, 1.6vw, 14px); letter-spacing: 0.06em; text-transform: uppercase;
+  transform: rotate(-1.4deg); box-shadow: 0 3px 0 rgba(120, 34, 26, 0.55);
+}
+.sub { margin: 10px auto 0; max-width: 46ch; font-size: clamp(12.5px, 1.7vw, 15px); line-height: 1.45; color: #3c526b; font-weight: 600; }
+.short-hint { display: none; margin: 8px 0 4px; font-size: 12.5px; font-weight: 800; line-height: 1.3; color: #3c526b; }
+.short-hint .sh-touch { display: none; }
+.game.touch .short-hint .sh-touch { display: inline; }
+.game.touch .short-hint .sh-desk { display: none; }
+.controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 14px; text-align: left; }
+.ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; padding: 7px 10px; border-radius: 11px; background: rgba(23, 50, 79, 0.08); font-size: 12.5px; font-weight: 700; color: #2a425e; }
+.ctrl .keys { display: inline-flex; gap: 3px; }
+kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink); color: #fff6e4; border-radius: 6px; padding: 1px 6px; box-shadow: 0 2px 0 rgba(6, 18, 32, 0.45); }
+.ctrl-touch { display: none; }
+.game.touch .ctrl-touch { display: flex; }
+.game.touch .ctrl-desk { display: none; }
+.btn {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; min-width: 148px; line-height: 1.15;
+  padding: 12px 28px; border-radius: 15px; font-size: clamp(16px, 2vw, 19px); letter-spacing: 0.02em;
+  color: #fff8ec; background: linear-gradient(#ff7a5c, #d8453a); box-shadow: 0 5px 0 #9c2a22;
+  touch-action: manipulation; margin: 4px 4px 0;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c2a22; }
+.btn.alt { background: linear-gradient(#5b9ee6, #2e6fc4); box-shadow: 0 5px 0 #1c4a8a; }
+.btn.alt:active { box-shadow: 0 2px 0 #1c4a8a; }
+.seed-line { margin: 10px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #7a8798; }
+.final-score { font-size: clamp(40px, 9vw, 64px); font-weight: 900; line-height: 1; color: var(--red); margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.final-label { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #6a7a8e; }
+.lost-note { margin: 8px auto 0; font-size: 13px; font-weight: 800; color: #3c526b; }
+.lost-note.lost { color: #b7332a; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 10px; }
+.stat-box { background: rgba(23, 50, 79, 0.08); border-radius: 12px; padding: 7px 11px; text-align: left; }
+.stat-box span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #62738a; }
+.stat-box b { display: block; font-size: clamp(15px, 2.2vw, 19px); font-weight: 900; color: var(--ink); }
+#ov-gl { background: linear-gradient(#7ac4ee 0%, #c4e8f8 46%, #2f9bb9 46.5%, #0d6786 100%); }
+#ov-gl .card { border-color: #8ed3ea; }
+.nogl .hud, .nogl .overlay:not(#ov-gl) { display: none !important; }
+#ov-lost { z-index: 7; background: rgba(5, 20, 38, 0.55); }
+#ov-lost .card { width: min(360px, 100%); padding: 18px 20px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 640px) {
+  .hud-top { gap: 6px; }
+  .chip { min-height: 34px; padding: 4px 9px; border-radius: 12px; gap: 5px; }
+  .chip .k { font-size: 10px; }
+  .chip-hint { order: 6; flex-basis: 100%; min-height: 28px; padding: 3px 10px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; order: 5; }
+  .chip-timer { margin-left: auto; }
+  .icon-btn { margin-left: 0; }
+}
+@media (max-width: 360px) {
+  .hud { padding: 6px; }
+  .hud-top { gap: 4px; }
+  .chip { min-height: 32px; padding: 3px 7px; gap: 4px; border-radius: 11px; }
+  .chip .k { font-size: 9px; letter-spacing: 0.05em; }
+  .chip strong { font-size: 15px; }
+  .chip-hint { order: 6; flex: 1 1 100%; min-height: 24px; font-size: 10.5px; padding: 2px 8px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 11px; margin-left: 0; }
+}
+@media (max-height: 470px) {
+  .controls, .sub { display: none; }
+  .short-hint { display: block; margin: 6px 0 3px; font-size: 12px; }
+  #ov-gl .card { padding: 12px 18px; }
+  #ov-gl .sub { display: block; margin-top: 6px; font-size: 12px; line-height: 1.35; }
+  .card { padding: 10px 16px; border-radius: 18px; }
+  .card h1 { font-size: clamp(19px, 3.4vw, 26px); }
+  .card h2 { font-size: clamp(18px, 3.2vw, 24px); }
+  .kicker { margin: 3px 0 0; font-size: 10.5px; padding: 2px 11px; }
+  .btn { min-height: 46px; min-width: 148px; padding: 8px 24px; font-size: 15px; border-radius: 12px; }
+  .seed-line { margin-top: 6px; }
+  .final-score { font-size: clamp(30px, 7vw, 46px); }
+  .stats { margin: 7px 0 6px; gap: 6px; }
+  .stat-box { padding: 4px 9px; }
+  .lost-note { margin-top: 4px; font-size: 12px; }
+  .joystick { width: clamp(84px, 20vw, 112px); }
+  .boost-btn { width: clamp(76px, 18vw, 100px); }
+  .chip { min-height: 32px; padding: 3px 10px; }
+}
+@media (max-height: 420px) {
+  /* Compact End/Win overlays (260px feed cards, 340px mobile feed cards, landscape phones). */
+  #ov-end .card, #ov-win .card { padding: 9px 14px; border-radius: 16px; }
+  #ov-end h2, #ov-win h2 { font-size: clamp(16px, 3vw, 20px); }
+  #ov-end .final-score, #ov-win .final-score { font-size: clamp(24px, 5vw, 30px); margin: 0; }
+  #ov-end .final-label, #ov-win .final-label { font-size: 9.5px; }
+  #ov-end .lost-note, #ov-win .win-sub { display: none; }
+  #ov-end .stats, #ov-win .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 5px 0 5px; }
+  #ov-end .stat-box, #ov-win .stat-box { padding: 4px 7px; border-radius: 9px; }
+  #ov-end .stat-box span, #ov-win .stat-box span { font-size: 8.5px; letter-spacing: 0.04em; line-height: 1.15; }
+  #ov-end .stat-box b, #ov-win .stat-box b { font-size: 14px; line-height: 1.15; }
+  #ov-end .seed-line, #ov-win .seed-line { margin-top: 4px; font-size: 10px; }
+  #ov-end .btn, #ov-win .btn { margin-top: 2px; }
+}
+@media (max-height: 300px) {
+  .overlay { padding: 6px 10px; }
+  .card { padding: 8px 14px; }
+  .card-start .kicker { display: none; }
+  .card-start .seed-line { display: none; }
+  .card h1 { font-size: 18px; }
+  .btn { min-height: 46px; min-width: 148px; padding: 7px 22px; font-size: 14px; }
+  .chip-hint { min-height: 24px; }
+  .short-hint { margin: 5px 0 2px; font-size: 11.5px; }
+  #ov-end h2, #ov-win h2 { font-size: 16px; }
+  #ov-end .final-score, #ov-win .final-score { font-size: 24px; }
+  #ov-end .final-label, #ov-win .final-label { font-size: 9px; }
+  #ov-end .stats, #ov-win .stats { margin: 4px 0 4px; gap: 3px; }
+  #ov-end .stat-box, #ov-win .stat-box { padding: 3px 6px; }
+  #ov-end .stat-box span, #ov-win .stat-box span { font-size: 8px; }
+  #ov-end .stat-box b, #ov-win .stat-box b { font-size: 13px; }
+  #ov-end .seed-line, #ov-win .seed-line { margin-top: 3px; font-size: 9.5px; }
+  #ov-end .btn, #ov-win .btn { margin-top: 2px; padding: 7px 20px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boost-fill { transition: none; }
+  #ov-win .card { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="game" class="game" data-status="ready" tabindex="-1">
+  <canvas id="gl" aria-label="3D harbour: Teddy's tugboat, floating cargo crates, a lighthouse island and a friendly orca"></canvas>
+  <div class="hud" id="hud">
+    <div class="hud-top">
+      <div class="chip chip-score"><span class="k">Score</span><strong id="hud-score">0/140</strong></div>
+      <div class="chip chip-cargo"><span class="k" id="hud-cargo-label">Cargo</span><strong id="hud-cargo">0</strong></div>
+      <div class="chip chip-hint" id="hud-hint">Banked 0/11 crates · 0/140 pts — bank all 11 to win</div>
+      <div class="chip chip-timer"><span class="k">Time</span><strong id="hud-time">1:00</strong></div>
+      <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc or P)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.6" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.6" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="boost-wrap" id="boost-wrap" aria-hidden="true">
+      <div class="boost-meter" id="boost-meter"><span id="boost-fill" class="boost-fill"></span></div>
+      <span class="boost-key">Space · Boost</span>
+    </div>
+    <div class="touch-controls" id="touch-controls">
+      <div class="joystick" id="joystick" role="group" aria-label="Touch steering pad: drag to steer and set throttle">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 L60 24 L40 24 Z M50 88 L60 76 L40 76 Z M12 50 L24 40 L24 60 Z M88 50 L76 40 L76 60 Z" fill="#fff6e4"/></svg>
+        <div class="joy-knob" id="joy-knob"></div>
+      </div>
+      <button class="boost-btn" id="btn-boost" type="button" aria-label="Boost">BOOST</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-start">
+    <div class="card card-start">
+      <h1>Patchwork Cove</h1>
+      <div class="kicker">Teddy's Tide Run</div>
+      <p class="short-hint"><span class="sh-desk">WASD / arrows steer · Space boosts · Esc pauses</span><span class="sh-touch">Left pad steers · BOOST boosts · II pauses</span></p>
+      <p class="sub">A 60-second toy-harbour run. Collect all 11 cargo crates (140 points) and bank them inside the glowing lighthouse ring before the bell to win. Partial hauls run to the bell and are lost.</p>
+      <div class="controls">
+        <div class="ctrl ctrl-desk"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>or arrow keys: steer &amp; throttle</span></div>
+        <div class="ctrl ctrl-desk"><span class="keys"><kbd>Space</kbd></span><span>boost</span></div>
+        <div class="ctrl ctrl-desk"><span class="keys"><kbd>Esc</kbd><kbd>P</kbd></span><span>pause</span></div>
+        <div class="ctrl ctrl-touch"><span class="keys"><kbd>Left pad</kbd></span><span>drag to steer &amp; throttle</span></div>
+        <div class="ctrl ctrl-touch"><span class="keys"><kbd>BOOST</kbd></span><span>hold for a speed burst</span></div>
+        <div class="ctrl ctrl-touch"><span class="keys"><kbd>II</kbd></span><span>pause button up top</span></div>
+        <div class="ctrl"><span>Red crates &amp; the sea ramp are bonus points</span></div>
+      </div>
+      <button id="btn-start" class="btn" type="button">Start run</button>
+      <p class="seed-line" id="start-seed">Seed 20270101 · 60 seconds</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-pause" hidden>
+    <div class="card">
+      <h2>Paused</h2>
+      <p class="sub">Take a breath. The tide waits for you.</p>
+      <div style="margin-top:12px">
+        <button id="btn-resume" class="btn" type="button">Resume</button>
+        <button id="btn-restart-pause" class="btn alt" type="button">Restart</button>
+      </div>
+      <p class="seed-line" id="pause-seed">Seed 20270101</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-end" hidden>
+    <div class="card">
+      <h2>Time's up!</h2>
+      <div class="final-score" id="end-score">0</div>
+      <div class="final-label">Banked score</div>
+      <p class="lost-note" id="end-lost">All carried cargo was banked.</p>
+      <div class="stats">
+        <div class="stat-box"><span>Crates collected</span><b id="end-crates">0 / 11</b></div>
+        <div class="stat-box"><span>Cargo lost at the bell</span><b id="end-lost-count">0 crates</b></div>
+        <div class="stat-box"><span>Ramp jumps</span><b id="end-jumps">0</b></div>
+        <div class="stat-box"><span>Orca waves ridden</span><b id="end-orcas">0</b></div>
+      </div>
+      <button id="btn-restart" class="btn" type="button">Play again</button>
+      <p class="seed-line" id="end-seed">Seed 20270101</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-win" hidden>
+    <div class="card card-win">
+      <div class="kicker win-kicker">All 11 crates banked</div>
+      <h2>Victory!</h2>
+      <p class="win-sub">Teddy cleared the whole harbour before the bell.</p>
+      <div class="final-score" id="win-score">140</div>
+      <div class="final-label">Final score</div>
+      <div class="stats">
+        <div class="stat-box"><span>Time remaining</span><b id="win-time">0:00</b></div>
+        <div class="stat-box"><span>Crates banked</span><b id="win-crates">11 / 11</b></div>
+        <div class="stat-box"><span>Ramp jumps</span><b id="win-jumps">0</b></div>
+        <div class="stat-box"><span>Orca waves ridden</span><b id="win-orcas">0</b></div>
+      </div>
+      <button id="btn-replay" class="btn" type="button">Play again</button>
+      <p class="seed-line" id="win-seed">Seed 20270101 · 11 crates banked</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-gl" hidden>
+    <div class="card">
+      <h2>WebGL not available</h2>
+      <p class="sub">This 3D harbour game needs WebGL2, which this browser or preview does not currently provide. Open the embed in a browser with WebGL enabled to sail with Teddy.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-lost" hidden>
+    <div class="card">
+      <h2>Graphics paused</h2>
+      <p class="sub">The 3D view was interrupted. Restoring the harbour…</p>
+    </div>
+  </div>
+
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+</div>
+<script>
+(function () {
+"use strict";
+/*sim.mjs*/
+const PC_DT=1/60;
+const PC_DURATION=60;
+const PC_DEFAULT_SEED=20270101;
+const PC_CRATE_IDS={YELLOW:9,WATER_BONUS_ID:9,JUMP_BONUS_ID:10};
+const PC_WORLD={
+duration:PC_DURATION,
+dt:PC_DT,
+bounds:{minX:-27,maxX:27,minZ:-21,maxZ:21},
+start:{x:0,z:9.5,heading:Math.PI},
+boatRadius:1.05,
+island:{x:18,z:-11,r:6.0},
+bank:{x:10.7,z:-4.1,r:3.4},
+dock:{minX:-25.5,maxX:-12.5,minZ:-24,maxZ:-18.7},
+ramp:{
+x:-7.5,z:-1.5,
+dx:0.94/Math.hypot(0.94,0.34),
+dz:0.34/Math.hypot(0.94,0.34),
+halfLen:2.6,halfWidth:1.6,height:1.15,
+jumpAhead:5.2,jumpHeight:3.15,
+},
+rocks:[
+{x:-22.5,z:11.5,r:1.7},
+{x:22.5,z:13.0,r:1.6},
+{x:-3.5,z:-16.5,r:1.5},
+],
+crates:{yellow:9,yellowValue:10,bonusValue:25},
+boat:{
+maxSpeed:8.6,boostMult:1.62,reverseSpeed:4.2,
+accel:17,boostAccel:27,drag:1.15,coastDrag:1.75,
+grip:4.8,turnRate:1.62,
+boostDrain:30,boostRegen:16,
+gravity:14.5,launchVy:7.4,launchMinForward:3.2,
+},
+orca:{
+firstMin:9.0,firstMax:11.0,intervalMin:10,intervalMax:14,
+telegraph:2.6,waveSpeed:10,waveMaxRadius:28,waveLife:2.8,
+wobbleTime:1.6,liftImpulse:5.2,push:2.8,leapTime:2.5,
+},
+pickup:{waterRadius:2.05,airRadius:2.55,airHeight:2.3},
+};
+const PC_FALLBACK_SPOTS=[
+[-16,6],[-10,12],[6,14],[14,8],[-18,-8],
+[4,-12],[16,2],[-4,4],[20,17],[12,-14],
+];
+function pcClamp(v,a,b){return v<a?a:v>b?b:v;}
+function pcMakeRng(seed){
+let a=seed>>>0;
+return function(){
+a=(a+0x6d2b79f5)|0;
+let t=Math.imul(a^(a>>>15),1|a);
+t=(t+Math.imul(t^(t>>>7),61|t))^t;
+return((t^(t>>>14))>>>0)/4294967296;
+};
+}
+function pcWaterHeight(x,z,t){
+return(
+0.28*Math.sin(x*0.32+t*1.35)+
+0.22*Math.sin(z*0.41-t*1.1)+
+0.14*Math.sin((x+z)*0.55+t*1.9)+
+0.05*Math.sin(x*0.9-z*0.7+t*2.6)
+);
+}
+function pcPushEvent(arr,ev,max){
+arr.push(ev);
+if(arr.length>max)arr.shift();
+}
+function pcRampCoords(W,x,z){
+const r=W.ramp;
+const rx=x-r.x,rz=z-r.z;
+return{along:rx*r.dx+rz*r.dz,side:-rx*r.dz+rz*r.dx};
+}
+function pcCanSpawn(W,x,z,placed,minDist){
+if(x< -24.5||x>24.5||z< -18.5||z>18.5)return false;
+if(Math.hypot(x-W.island.x,z-W.island.z)<10.4)return false;
+if(Math.hypot(x-W.bank.x,z-W.bank.z)<W.bank.r+2.0)return false;
+const d=W.dock;
+if(x>d.minX-2&&x<d.maxX+2&&z>d.minZ-2&&z<d.maxZ+2)return false;
+const rc=pcRampCoords(W,x,z);
+if(Math.abs(rc.along)<W.ramp.halfLen+3.4&&Math.abs(rc.side)<W.ramp.halfWidth+3.0)return false;
+for(const k of W.rocks)if(Math.hypot(x-k.x,z-k.z)<k.r+2.4)return false;
+if(Math.hypot(x-W.start.x,z-W.start.z)<5.5)return false;
+for(const c of placed)if(Math.hypot(x-c.x,z-c.z)<minDist)return false;
+return true;
+}
+function pcCarriedValue(s){
+let v=0;
+for(const id of s.carried)v+=s.crates[id].value;
+return v;
+}
+function pcObjective(s){
+let totalValue=0,collected=0,collectedValue=0;
+for(const c of s.crates){
+totalValue+=c.value;
+if(c.collected){collected++;collectedValue+=c.value;}
+}
+const totalCrates=s.crates.length;
+const bankedCrates=s.bankedCrates||0;
+const carriedCrates=s.carried.length;
+const carriedValue=pcCarriedValue(s);
+const allCollected=totalCrates>0&&collected===totalCrates;
+const allBanked=allCollected&&carriedCrates===0&&bankedCrates===totalCrates&&s.banked===totalValue;
+return{
+totalCrates,totalValue,collected,collectedValue,
+bankedCrates,bankedValue:s.banked,
+carriedCrates,carriedValue,
+remainingCrates:totalCrates-collected,
+allCollected,allBanked,
+};
+}
+function pcCheckVictory(s){
+if(s.status!=='running')return false;
+if(s.carried.length!==0)return false;
+const totalCrates=s.crates.length;
+if(totalCrates===0)return false;
+let totalValue=0,collected=0;
+for(const c of s.crates){
+totalValue+=c.value;
+if(c.collected)collected++;
+else return false;
+}
+return collected===totalCrates&&s.banked===totalValue&&(s.bankedCrates||0)===totalCrates;
+}
+function pcResetSim(s,seed){
+const W=PC_WORLD;
+const n=Number(seed);
+const sd=(seed===undefined||seed===null||seed===''|| !isFinite(n))?PC_DEFAULT_SEED:(n>>>0);
+s.seed=sd;
+s.rng=pcMakeRng((sd^0x9e3779b9)>>>0);
+const rng=s.rng;
+s.status='ready';
+s.time=0;
+s.elapsed=0;
+s.remaining=PC_DURATION;
+s.banked=0;
+s.bankedCrates=0;
+s.score=0;
+s.carried=[];
+s.lostIds=[];
+s.lostCount=0;
+s.lostValue=0;
+s.bankCount=0;
+s.rampJumps=0;
+s.orcaSurfaced=0;
+s.orcaReached=0;
+s.boostUsed=0;
+s.evId=0;
+s.pickupEvents=[];
+s.bankEvents=[];
+s.splashEvents=[];
+s.orcaEvents=[];
+s.orcaActive=null;
+s.endedAt= -1;
+s.winAt= -1;
+s.totalCrates=0;
+s.totalValue=0;
+s.crates=[];
+const placed=[];
+const total=W.crates.yellow+1;
+for(let i=0;i<total;i++){
+const isBonus=i===W.crates.yellow;
+let x=0,z=0,ok=false;
+for(let t=0;t<300&& !ok;t++){
+x= -24+rng()*48;
+z= -18+rng()*36;
+ok=pcCanSpawn(W,x,z,placed,isBonus?6.2:5.2);
+}
+if(!ok){
+const fb=PC_FALLBACK_SPOTS[i%PC_FALLBACK_SPOTS.length];
+x=fb[0];z=fb[1];
+}
+const c={
+id:i,kind:isBonus?'bonus':'yellow',
+value:isBonus?W.crates.bonusValue:W.crates.yellowValue,
+x,z,y:0,air:false,collected:false,collectedAt:-1,
+};
+s.crates.push(c);
+placed.push(c);
+}
+const r=W.ramp;
+s.crates.push({
+id:PC_CRATE_IDS.JUMP_BONUS_ID,kind:'jump',value:W.crates.bonusValue,
+x:r.x+r.dx*(r.halfLen+r.jumpAhead),z:r.z+r.dz*(r.halfLen+r.jumpAhead),
+y:r.jumpHeight,air:true,collected:false,collectedAt:-1,
+});
+s.totalCrates=s.crates.length;
+for(const c of s.crates)s.totalValue+=c.value;
+s.boat={
+x:W.start.x,z:W.start.z,y:0,heading:W.start.heading,
+vx:0,vz:0,speed:0,air:false,airY:0,vy:0,
+lift:0,liftVel:0,wobble:0,bob:0,pitch:0,roll:0,
+onRamp:false,rampCooldown:0,
+};
+s.boost={meter:100,active:false};
+s.input={x:0,y:0,boost:false};
+s.nextOrcaAt=W.orca.firstMin+rng()*(W.orca.firstMax-W.orca.firstMin);
+pcUpdatePose(s,false,0,0);
+return s;
+}
+function pcCreateSim(seed){
+return pcResetSim({},seed);
+}
+function pcSetInput(s,o){
+if(!o)return s.input;
+if(s.status==='won'||s.status==='ended')return s.input;
+if(o.x!==undefined)s.input.x=pcClamp(+o.x||0,-1,1);
+if(o.y!==undefined)s.input.y=pcClamp(+o.y||0,-1,1);
+if(o.boost!==undefined)s.input.boost= !!o.boost;
+return s.input;
+}
+function pcUpdatePose(s,boosting,steer,vf){
+const b=s.boat;
+const fx=Math.sin(b.heading),fz=Math.cos(b.heading);
+const rx=Math.cos(b.heading),rz= -Math.sin(b.heading);
+const wh=pcWaterHeight(b.x,b.z,s.time);
+const hF=pcWaterHeight(b.x+fx*1.1,b.z+fz*1.1,s.time);
+const hB=pcWaterHeight(b.x-fx*1.1,b.z-fz*1.1,s.time);
+const hR=pcWaterHeight(b.x+rx*0.9,b.z+rz*0.9,s.time);
+const hL=pcWaterHeight(b.x-rx*0.9,b.z-rz*0.9,s.time);
+const wob=b.wobble>0?b.wobble/PC_WORLD.orca.wobbleTime:0;
+const spd=Math.min(1,Math.abs(vf)/6);
+let pitch,roll;
+if(b.air){
+pitch=pcClamp(b.vy*0.042,-0.38,0.38);
+roll=Math.sin(s.time*4.5)*0.05;
+}else if(b.onRamp){
+pitch=0.24;
+roll=0;
+}else{
+pitch=Math.atan2(hF-hB,2.2)*0.85+pcClamp(vf*0.011,-0.1,0.12)+(boosting?0.055:0);
+roll= -Math.atan2(hR-hL,1.8)*0.8+steer*0.15*spd+Math.sin(s.time*9.5+1.3)*0.22*wob;
+}
+b.bob=wh;
+b.y=wh+b.lift+b.airY;
+b.pitch=pitch;
+b.roll=roll;
+}
+function pcSpawnOrca(s){
+const W=PC_WORLD,O=W.orca,rng=s.rng,b=s.boat;
+let bx=0,bz=0,ok=false;
+for(let t=0;t<48&& !ok;t++){
+const ang=rng()*Math.PI*2;
+const rad=6.5+rng()*11.5;
+const x=Math.cos(ang)*rad*1.25;
+const z=Math.sin(ang)*rad*0.82;
+if(x< -22||x>22||z< -16||z>16)continue;
+if(Math.hypot(x-W.island.x,z-W.island.z)<12)continue;
+if(Math.hypot(x-W.bank.x,z-W.bank.z)<W.bank.r+4)continue;
+const d=W.dock;
+if(x>d.minX-3&&x<d.maxX+3&&z>d.minZ-3&&z<d.maxZ+3)continue;
+const rc=pcRampCoords(W,x,z);
+if(Math.abs(rc.along)<W.ramp.halfLen+5&&Math.abs(rc.side)<W.ramp.halfWidth+4)continue;
+let hitRock=false;
+for(const k of W.rocks)if(Math.hypot(x-k.x,z-k.z)<k.r+3.5){hitRock=true;break;}
+if(hitRock)continue;
+if(Math.hypot(x-b.x,z-b.z)<7.5)continue;
+bx=x;bz=z;ok=true;
+}
+if(!ok){
+const fx=Math.sin(b.heading),fz=Math.cos(b.heading);
+bx=pcClamp(b.x-fx*10,-20,20);
+bz=pcClamp(b.z-fz*10,-14,14);
+}
+const ev={
+id:++s.evId,x:bx,z:bz,
+telegraphAt:s.time,surfaceAt:s.time+O.telegraph,
+fadeAt:s.time+O.telegraph+O.waveLife,
+reachedBoat:false,reachedAt:-1,done:false,
+};
+pcPushEvent(s.orcaEvents,ev,16);
+s.orcaActive=ev;
+s.nextOrcaAt=ev.surfaceAt+O.intervalMin+rng()*(O.intervalMax-O.intervalMin);
+return ev;
+}
+function pcStepSim(s,dt){
+if(s.status!=='running')return;
+const W=PC_WORLD,B=W.boat,O=W.orca,b=s.boat,inp=s.input;
+s.time+=dt;
+s.elapsed+=dt;
+if(s.elapsed>PC_DURATION)s.elapsed=PC_DURATION;
+s.remaining=PC_DURATION-s.elapsed;
+const ix=pcClamp(+inp.x||0,-1,1);
+const iy=pcClamp(+inp.y||0,-1,1);
+if(b.wobble>0){b.wobble-=dt;if(b.wobble<0)b.wobble=0;}
+if(b.rampCooldown>0){b.rampCooldown-=dt;if(b.rampCooldown<0)b.rampCooldown=0;}
+const wob=b.wobble>0?b.wobble/O.wobbleTime:0;
+const boosting= !!inp.boost&&s.boost.meter>1.5&&iy>0.1&& !b.air&& !b.onRamp;
+s.boost.active=boosting;
+if(boosting){
+s.boost.meter-=B.boostDrain*dt;
+if(s.boost.meter<0)s.boost.meter=0;
+s.boostUsed+=dt;
+}else{
+s.boost.meter+=B.boostRegen*dt;
+if(s.boost.meter>100)s.boost.meter=100;
+}
+const fx=Math.sin(b.heading),fz=Math.cos(b.heading);
+const rx=Math.cos(b.heading),rz= -Math.sin(b.heading);
+let vf=b.vx*fx+b.vz*fz;
+let vl=b.vx*rx+b.vz*rz;
+const speedAbs=Math.abs(vf);
+let steer=ix;
+if(b.wobble>0)steer+=Math.sin(s.time*9.5+b.wobble*3.1)*0.6*wob;
+steer=pcClamp(steer,-1.25,1.25);
+if(vf< -0.3)steer= -steer;
+const turnRate=B.turnRate*(0.62+0.5*Math.min(1,speedAbs/6))*(b.wobble>0?0.55:1)*(b.air?0.35:b.onRamp?0.5:1);
+b.heading-=steer*turnRate*dt;
+if(!b.air&& !b.onRamp){
+if(iy>0)vf+=(boosting?B.boostAccel:B.accel)*iy*dt;
+else if(iy<0)vf+=B.accel*0.62*iy*dt;
+let drag=iy===0?B.coastDrag:B.drag;
+if(boosting)drag*=0.55;
+vf*=Math.exp(-drag*dt);
+const maxF=B.maxSpeed*(boosting?B.boostMult:1);
+if(vf>maxF)vf=maxF;
+if(vf< -B.reverseSpeed)vf= -B.reverseSpeed;
+vl*=Math.exp(-B.grip*(b.wobble>0?0.35:1)*dt);
+if(b.wobble>0)vl+=Math.sin(s.time*11.3)*2.4*wob*dt;
+}
+b.vx=fx*vf+rx*vl;
+b.vz=fz*vf+rz*vl;
+b.x+=b.vx*dt;
+b.z+=b.vz*dt;
+const bd=W.bounds,br=W.boatRadius;
+if(b.x<bd.minX+br){b.x=bd.minX+br;if(b.vx<0)b.vx*= -0.3;}
+if(b.x>bd.maxX-br){b.x=bd.maxX-br;if(b.vx>0)b.vx*= -0.3;}
+if(b.z<bd.minZ+br){b.z=bd.minZ+br;if(b.vz<0)b.vz*= -0.3;}
+if(b.z>bd.maxZ-br){b.z=bd.maxZ-br;if(b.vz>0)b.vz*= -0.3;}
+for(let oi= -1;oi<W.rocks.length;oi++){
+const ob=oi<0?W.island:W.rocks[oi];
+const dx=b.x-ob.x,dz=b.z-ob.z;
+const minD=ob.r+br;
+const d2=dx*dx+dz*dz;
+if(d2<minD*minD){
+const d=Math.sqrt(d2)||0.0001;
+const nx=dx/d,nz=dz/d;
+b.x=ob.x+nx*minD;
+b.z=ob.z+nz*minD;
+const vn=b.vx*nx+b.vz*nz;
+if(vn<0){b.vx-=1.3*vn*nx;b.vz-=1.3*vn*nz;b.vx*=0.72;b.vz*=0.72;}
+}
+}
+const dk=W.dock;
+if(b.x>dk.minX-br&&b.x<dk.maxX+br&&b.z>dk.minZ-br&&b.z<dk.maxZ+br){
+const pL=b.x-(dk.minX-br),pR=(dk.maxX+br)-b.x;
+const pN=b.z-(dk.minZ-br),pS=(dk.maxZ+br)-b.z;
+const m=Math.min(pL,pR,pN,pS);
+if(m===pS){b.z=dk.maxZ+br;if(b.vz<0)b.vz*= -0.3;}
+else if(m===pR){b.x=dk.maxX+br;if(b.vx>0)b.vx*= -0.3;}
+else if(m===pL){b.x=dk.minX-br;if(b.vx<0)b.vx*= -0.3;}
+else{b.z=dk.minZ-br;if(b.vz>0)b.vz*= -0.3;}
+}
+if(b.onRamp){
+const rc=pcRampCoords(W,b.x,b.z);
+const fwd=b.vx*W.ramp.dx+b.vz*W.ramp.dz;
+if(Math.abs(rc.side)>W.ramp.halfWidth+0.15||rc.along>W.ramp.halfLen||rc.along< -W.ramp.halfLen-0.3){
+b.onRamp=false;
+b.airY=0;
+b.rampCooldown=0.35;
+}else{
+const p=pcClamp((rc.along+W.ramp.halfLen)/(2*W.ramp.halfLen),0,1);
+b.airY=p*W.ramp.height;
+b.vy=0;
+if(p>=0.9&&fwd>B.launchMinForward){
+b.onRamp=false;
+b.air=true;
+b.airY=W.ramp.height;
+b.vy=B.launchVy;
+s.rampJumps++;
+pcPushEvent(s.splashEvents,{id:++s.evId,t:s.time,x:b.x,z:b.z,kind:'launch',strength:1.1},24);
+}
+}
+}else if(!b.air&&b.rampCooldown<=0){
+const rc=pcRampCoords(W,b.x,b.z);
+const fwd=b.vx*W.ramp.dx+b.vz*W.ramp.dz;
+if(Math.abs(rc.along)<=W.ramp.halfLen&&Math.abs(rc.side)<=W.ramp.halfWidth){
+if(fwd>B.launchMinForward){
+b.onRamp=true;
+const p=pcClamp((rc.along+W.ramp.halfLen)/(2*W.ramp.halfLen),0,1);
+b.airY=p*W.ramp.height;
+b.vy=0;
+}
+}
+}
+if(b.air){
+b.vy-=B.gravity*dt;
+b.airY+=b.vy*dt;
+if(b.airY<=0&&b.vy<0){
+b.air=false;
+b.airY=0;
+b.vy=0;
+b.rampCooldown=0.65;
+if(b.wobble<0.3)b.wobble=0.3;
+pcPushEvent(s.splashEvents,{id:++s.evId,t:s.time,x:b.x,z:b.z,kind:'land',strength:1.8},24);
+}
+}
+const pk=W.pickup;
+for(let ci=0;ci<s.crates.length;ci++){
+const c=s.crates[ci];
+if(c.collected)continue;
+const dx=b.x-c.x,dz=b.z-c.z;
+if(c.air){
+if(!b.air)continue;
+if(dx*dx+dz*dz<pk.airRadius*pk.airRadius&&Math.abs(b.airY-c.y)<pk.airHeight){
+c.collected=true;
+c.collectedAt=s.time;
+s.carried.push(c.id);
+pcPushEvent(s.pickupEvents,{id:++s.evId,t:s.time,x:c.x,z:c.z,y:c.y,kind:c.kind,value:c.value},24);
+}
+}else if(!b.air&&b.airY<0.6){
+if(dx*dx+dz*dz<pk.waterRadius*pk.waterRadius){
+c.collected=true;
+c.collectedAt=s.time;
+s.carried.push(c.id);
+pcPushEvent(s.pickupEvents,{id:++s.evId,t:s.time,x:c.x,z:c.z,y:0.8,kind:c.kind,value:c.value},24);
+}
+}
+}
+const bdx=b.x-W.bank.x,bdz=b.z-W.bank.z;
+if(bdx*bdx+bdz*bdz<W.bank.r*W.bank.r&&s.carried.length>0&& !b.air&&b.airY<0.6){
+const value=pcCarriedValue(s);
+const count=s.carried.length;
+s.banked+=value;
+s.bankedCrates+=count;
+s.score=s.banked;
+s.bankCount++;
+s.carried.length=0;
+pcPushEvent(s.bankEvents,{id:++s.evId,t:s.time,x:W.bank.x,z:W.bank.z,value,count},24);
+pcPushEvent(s.splashEvents,{id:++s.evId,t:s.time,x:b.x,z:b.z,kind:'bank',strength:1.2,value},24);
+}
+if(s.orcaActive&&s.time>=s.orcaActive.fadeAt){
+s.orcaActive.done=true;
+s.orcaActive=null;
+}
+if(!s.orcaActive&&s.time>=s.nextOrcaAt){
+pcSpawnOrca(s);
+pcPushEvent(s.splashEvents,{id:++s.evId,t:s.time,x:s.orcaActive.x,z:s.orcaActive.z,kind:'telegraph',strength:0.6},24);
+}
+const oa=s.orcaActive;
+if(oa){
+if(s.time>=oa.surfaceAt&& !oa.surfaced){
+oa.surfaced=true;
+s.orcaSurfaced++;
+pcPushEvent(s.splashEvents,{id:++s.evId,t:s.time,x:oa.x,z:oa.z,kind:'orca',strength:2.6},24);
+}
+if(s.time>=oa.surfaceAt&&s.time<=oa.fadeAt){
+const r=Math.min(O.waveMaxRadius,(s.time-oa.surfaceAt)*O.waveSpeed);
+const prevR=Math.max(0,r-O.waveSpeed*dt);
+if(!oa.reachedBoat&&r<=O.waveMaxRadius){
+const dx=b.x-oa.x,dz=b.z-oa.z;
+const d=Math.hypot(dx,dz);
+if(r>=d&&prevR<=d+1e-6){
+oa.reachedBoat=true;
+oa.reachedAt=s.time;
+const nx=d>0.001?dx/d:1,nz=d>0.001?dz/d:0;
+b.liftVel+=O.liftImpulse*(b.air?0.55:1);
+b.wobble=Math.max(b.wobble,O.wobbleTime);
+b.vx+=nx*O.push;
+b.vz+=nz*O.push;
+s.orcaReached++;
+pcPushEvent(s.splashEvents,{id:++s.evId,t:s.time,x:b.x,z:b.z,kind:'waveBoat',strength:1.5},24);
+}
+}
+}
+}
+b.liftVel+=(-b.lift*42-b.liftVel*5.2)*dt;
+b.lift+=b.liftVel*dt;
+b.speed=vf;
+pcUpdatePose(s,boosting,pcClamp(steer,-1,1),vf);
+if(pcCheckVictory(s)){
+s.status='won';
+s.winAt=s.time;
+s.remaining=PC_DURATION-s.elapsed;
+s.boost.active=false;
+s.input.x=0;s.input.y=0;s.input.boost=false;
+if(s.orcaActive)s.orcaActive.done=true;
+return;
+}
+if(s.elapsed>=PC_DURATION-1e-9){
+s.elapsed=PC_DURATION;
+s.remaining=0;
+s.status='ended';
+s.endedAt=s.time;
+s.lostIds=s.carried.slice();
+s.lostCount=s.lostIds.length;
+s.lostValue=pcCarriedValue(s);
+s.carried.length=0;
+s.boost.active=false;
+s.input.x=0;s.input.y=0;s.input.boost=false;
+if(s.orcaActive)s.orcaActive.done=true;
+}
+}
+function pcSnapshot(s){
+const W=PC_WORLD,O=W.orca;
+let carriedValue=0;
+const carriedIds=[];
+for(const id of s.carried){carriedIds.push(id);carriedValue+=s.crates[id].value;}
+const crates=[];
+let collectedCount=0;
+for(const c of s.crates){
+if(c.collected)collectedCount++;
+crates.push({
+id:c.id,kind:c.kind,value:c.value,air:c.air,
+x:+c.x.toFixed(4),y:c.y,z:+c.z.toFixed(4),
+collected:c.collected,collectedAt:c.collectedAt,
+});
+}
+const orcaEvents=[],waveEvents=[];
+for(const e of s.orcaEvents){
+const waveActive=s.time>=e.surfaceAt&&s.time<e.fadeAt;
+let radius=0;
+if(waveActive)radius=Math.min(O.waveMaxRadius,(s.time-e.surfaceAt)*O.waveSpeed);
+else if(s.time>=e.fadeAt)radius=O.waveMaxRadius;
+const phase=s.time<e.telegraphAt?'scheduled':s.time<e.surfaceAt?'telegraph':waveActive?'wave':'done';
+orcaEvents.push({
+id:e.id,x:+e.x.toFixed(4),z:+e.z.toFixed(4),
+telegraphAt:e.telegraphAt,surfaceAt:e.surfaceAt,fadeAt:e.fadeAt,
+waveRadius:+radius.toFixed(4),reachedBoat:e.reachedBoat,reachedAt:e.reachedAt,
+done:e.done,phase,
+});
+if(waveActive)waveEvents.push({id:e.id,x:+e.x.toFixed(4),z:+e.z.toFixed(4),radius:+radius.toFixed(4),age:+(s.time-e.surfaceAt).toFixed(4)});
+}
+const b=s.boat;
+return{
+seed:s.seed,
+status:s.status,
+time:s.time,elapsed:s.elapsed,remaining:s.remaining,duration:PC_DURATION,
+score:s.banked,banked:s.banked,bankedCrates:s.bankedCrates,
+winAt:s.winAt,
+objective:pcObjective(s),
+carried:{count:carriedIds.length,value:carriedValue,ids:carriedIds},
+lost:{count:s.lostCount,value:s.lostValue,ids:s.lostIds.slice()},
+cratesCollected:collectedCount,
+crates,
+boat:{
+x:b.x,y:b.y,z:b.z,heading:b.heading,vx:b.vx,vz:b.vz,speed:b.speed,
+air:b.air,airY:b.airY,vy:b.vy,lift:b.lift,wobble:b.wobble,bob:b.bob,
+pitch:b.pitch,roll:b.roll,onRamp:b.onRamp,
+},
+boost:{meter:s.boost.meter,active:s.boost.active},
+input:{x:s.input.x,y:s.input.y,boost:s.input.boost},
+orcaEvents,
+waveEvents,
+nextOrcaAt:s.nextOrcaAt,
+pickupEvents:s.pickupEvents.map((e)=>({id:e.id,t:e.t,kind:e.kind,value:e.value,x:+e.x.toFixed(3),z:+e.z.toFixed(3)})),
+bankEvents:s.bankEvents.map((e)=>({id:e.id,t:e.t,value:e.value,count:e.count})),
+stats:{
+bankCount:s.bankCount,rampJumps:s.rampJumps,
+orcaSurfaced:s.orcaSurfaced,orcaReached:s.orcaReached,
+boostUsed:s.boostUsed,endedAt:s.endedAt,winAt:s.winAt,
+},
+};
+}
+function pcSummarize(s){
+let collected=0,yellow=0,bonus=0,jumpBonus=false;
+for(const c of s.crates){
+if(!c.collected)continue;
+collected++;
+if(c.kind==='yellow')yellow++;
+else{bonus++;if(c.kind==='jump')jumpBonus=true;}
+}
+const finished=s.status==='ended'||s.status==='won';
+return{
+seed:s.seed,
+status:s.status,
+won:s.status==='won',
+outcome:s.status==='won'?'win':s.status==='ended'?'timeout':null,
+time:+s.time.toFixed(4),
+elapsed:+s.elapsed.toFixed(4),
+remaining:+s.remaining.toFixed(4),
+winRemaining:s.status==='won'? +s.remaining.toFixed(4):null,
+score:s.banked,
+banked:s.banked,
+finalScore:finished?s.banked:null,
+bankedCrates:s.bankedCrates,
+totalCrates:s.crates.length,
+totalValue:s.totalValue,
+carriedCount:s.carried.length,
+carriedValue:pcCarriedValue(s),
+lostCount:s.lostCount,
+lostValue:s.lostValue,
+cratesCollected:collected,
+cratesTotal:s.crates.length,
+yellowCollected:yellow,
+bonusCollected:bonus,
+jumpBonusCollected:jumpBonus,
+bankCount:s.bankCount,
+rampJumps:s.rampJumps,
+orcaSurfaced:s.orcaSurfaced,
+orcaReached:s.orcaReached,
+boostUsed:+s.boostUsed.toFixed(3),
+};
+}
+/*bob/export/boat-art.mjs*/
+const PC_BOB_ART={bounds:[-1.04,-0.34,-2.131,1.04,3.214,2.542],nverts:826,ntris:1488,pal:15,anim:[2064,708,1572,120,1680],piv:[0,-0.5,0.468,1.68,-0.474],d:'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'};
+const PC_BOB_ORCA={bounds:[-1.074,-0.6,-2.046,1.076,1.324,2.054],nverts:250,ntris:432,pal:3,d:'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'};
+const PC_BOB_CRATE={bounds:[-0.755,-0.755,-0.755,0.755,0.755,0.755],nverts:136,ntris:212,pal:5,d:'H4sIAAAAAAACE+1SSU8iWxi9UMwgxQwKIg4gDiBOiBMgCuKEOCFOiBPihKiIOGE54cJf0X+jE2P/AxN3spW1cWPiS0h4dWkq78V+hPTqbfrku+fk3u9W1XdOivr4+Ag+Pj7A29sbSKVS4OnpCSSTahyQk0nIf+Gg4QDg+RmWTpfJwPq6f3nRaGAR+rv9Hz8eHh6+f3+w2SwWu81mh/fg9ewjOMtxpOCQQKGA9fqaycD6dZ/JwPpHf6+fSr2/v6fT7ygqlyMoihD+k0QoufVzKmK6X1Wng85wY3kU/zBuHw8gryJIGoA0guAH6TQg/L8QoeQWyDr5+b7/0tdX6Cy/gmwCeAB5FMMikXsMu49EMJzvMSIBmAnMhvhPMllbOOX0OWsDp5x+Pc9ODymnhfq+b998Pkg5JRKAmcBsiOQzWVs45VSRtYFTTr+eZ7Ix/UsL9D/p9M9PSDkFeUAqAHIBIAVA+QJAIgMyQqHSKDQ6g8lisNicIi6Hi/L4Ap5AKBJLRBIpi0lmkUkIWYAI+EyGkCkUSMQkCQmIRWwxmwUQLuAWoVw+yudJJUXSIg6bRmVTGVQKj8oTiqR0EZ1G56B0lEJmCsQsEhfhM6hCCSgS0dgUlCfl0GXFJbISuaJUqVCWyeSlslJFcZmyWFkiU5TJyorlJUq5slRVXqGqqKxSa6o01apKtUpdVV6tKddUqKqqVdXllRWaSo1aW1Orra2r1+nr9Q3aOp1WV1/ToK/R12rrG7QNNXW1+jq9ztDYZGhqbmk1thjbDM2thtaWxjZjo7HJ0NJmaGtsbjI2G1tN7R2mjs6ubnOX2WLq7DZ1d7VbzO3mDlOXxWRp7+wwd5q7rT02q623z+7oc/Rbe+1We19Pv6PHYbP29Vv7e3ptjl6H3Tkw6BwcGh5xDbtGnUMjzpHhgVHXgGvQOTzqHB0YGnQNuUbcY+Pu8YnJKc+kZ9o9MeWemhyb9ox5xt2T0+7psYlxz4Rnyjsz652dm1/wzfsWvXML3oX5mUXfjG/WO7/oXZyZm/XN+Rb8S8v+5ZXVtcBqYN2/suZfW11aDywFlv2r6/71pZXlwEpgLbixGdzc2t4JbYd2g1s7wZ3tjd3QRmgzuL0b3N3Y2gxthXbCe/vh/YPIYTQSPQofHIYPI3tH0b3ofjhyFD7aO9iPHkQPY8cnsZPTs/P4WfwidnoeOz87vogfx09iZxexi+PTk/hp/By7vMKurm9uEzeJO+z6Fru9ubxLXCausJs77O7y+ipxnbgFf/AH/xP+BiRmuO3FCAAA'};
+const PC_BOB_WORLD={bounds:[-26.245,-0.92,-30.467,37.212,8.81,19.672],nverts:2956,ntris:4744,pal:29,d:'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'};
+/*render.mjs*/
+const PC_COLORS={
+sand:[0.94,0.80,0.52],sandDark:[0.86,0.69,0.43],grass:[0.42,0.72,0.36],
+rock:[0.55,0.59,0.66],rockLight:[0.69,0.73,0.79],rockDark:[0.43,0.47,0.55],
+wood:[0.68,0.47,0.27],woodLight:[0.83,0.61,0.38],woodDark:[0.52,0.35,0.20],
+red:[0.80,0.29,0.24],redDark:[0.64,0.22,0.20],cream:[1.0,0.95,0.86],
+white:[0.97,0.96,0.93],roof:[0.33,0.27,0.31],glass:[0.25,0.48,0.66],
+leaf:[0.24,0.66,0.36],leaf2:[0.18,0.55,0.33],trunk:[0.58,0.40,0.24],
+gold:[1.0,0.84,0.35],lamp:[1.0,0.88,0.45],hill:[0.33,0.58,0.50],
+hill2:[0.40,0.67,0.56],cloud:[1.0,0.99,0.97],blue:[0.18,0.44,0.77],
+navy:[0.13,0.22,0.38],fur:[0.88,0.65,0.27],furLight:[0.97,0.84,0.60],
+black:[0.10,0.12,0.16],orca:[0.11,0.15,0.21],hullBlue:[0.18,0.43,0.77],
+hullRed:[0.64,0.22,0.20],deck:[0.91,0.75,0.53],
+};
+function pcMatIdent(out){
+out[0]=1;out[1]=0;out[2]=0;out[3]=0;
+out[4]=0;out[5]=1;out[6]=0;out[7]=0;
+out[8]=0;out[9]=0;out[10]=1;out[11]=0;
+out[12]=0;out[13]=0;out[14]=0;out[15]=1;
+return out;
+}
+function pcMatPerspective(out,fovy,aspect,near,far){
+const f=1/Math.tan(fovy/2);
+out[0]=f/aspect;out[1]=0;out[2]=0;out[3]=0;
+out[4]=0;out[5]=f;out[6]=0;out[7]=0;
+out[8]=0;out[9]=0;out[10]=(far+near)/(near-far);out[11]= -1;
+out[12]=0;out[13]=0;out[14]=(2*far*near)/(near-far);out[15]=0;
+return out;
+}
+function pcMatLookAt(out,ex,ey,ez,tx,ty,tz){
+let zx=ex-tx,zy=ey-ty,zz=ez-tz;
+let l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;
+let xx=zz,xy=0,xz= -zx;
+l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;
+const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+out[0]=xx;out[1]=yx;out[2]=zx;out[3]=0;
+out[4]=xy;out[5]=yy;out[6]=zy;out[7]=0;
+out[8]=xz;out[9]=yz;out[10]=zz;out[11]=0;
+out[12]= -(xx*ex+xy*ey+xz*ez);
+out[13]= -(yx*ex+yy*ey+yz*ez);
+out[14]= -(zx*ex+zy*ey+zz*ez);
+out[15]=1;
+return out;
+}
+function pcMatMul(out,a,b){
+for(let c=0;c<4;c++){
+const b0=b[c*4],b1=b[c*4+1],b2=b[c*4+2],b3=b[c*4+3];
+out[c*4]=a[0]*b0+a[4]*b1+a[8]*b2+a[12]*b3;
+out[c*4+1]=a[1]*b0+a[5]*b1+a[9]*b2+a[13]*b3;
+out[c*4+2]=a[2]*b0+a[6]*b1+a[10]*b2+a[14]*b3;
+out[c*4+3]=a[3]*b0+a[7]*b1+a[11]*b2+a[15]*b3;
+}
+return out;
+}
+function pcMatCompose(out,px,py,pz,yaw,pitch,roll,sx,sy,sz){
+const ch=Math.cos(yaw),sh=Math.sin(yaw);
+const cp=Math.cos(pitch),sp=Math.sin(pitch);
+const cr=Math.cos(roll),sr=Math.sin(roll);
+out[0]=(cr*ch+sr*sp*sh)*sx;
+out[1]=(sr*cp)*sx;
+out[2]=(-cr*sh+sr*sp*ch)*sx;
+out[3]=0;
+out[4]=(-sr*ch+cr*sp*sh)*sy;
+out[5]=(cr*cp)*sy;
+out[6]=(sr*sh+cr*sp*ch)*sy;
+out[7]=0;
+out[8]=(cp*sh)*sz;
+out[9]=(-sp)*sz;
+out[10]=(cp*ch)*sz;
+out[11]=0;
+out[12]=px;out[13]=py;out[14]=pz;out[15]=1;
+return out;
+}
+function pcMB(){return{d:[],tris:0};}
+function pcMBTri(mb,ax,ay,az,bx,by,bz,cx,cy,cz,col,glow){
+const ux=bx-ax,uy=by-ay,uz=bz-az;
+const vx=cx-ax,vy=cy-ay,vz=cz-az;
+let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+const l=Math.hypot(nx,ny,nz);
+if(l<1e-9)return;
+nx/=l;ny/=l;nz/=l;
+const d=mb.d,g=glow||0,r=col[0],gg=col[1],b=col[2];
+d.push(ax,ay,az,nx,ny,nz,r,gg,b,g,bx,by,bz,nx,ny,nz,r,gg,b,g,cx,cy,cz,nx,ny,nz,r,gg,b,g);
+mb.tris++;
+}
+function pcMBQuad(mb,a,b,c,d,col,glow){
+pcMBTri(mb,a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],col,glow);
+pcMBTri(mb,a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2],col,glow);
+}
+function pcMBQuadFacing(mb,a,b,c,d,nx,ny,nz,col,glow){
+const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx;
+if(cx*nx+cy*ny+cz*nz>=0)pcMBQuad(mb,a,b,c,d,col,glow);
+else pcMBQuad(mb,a,d,c,b,col,glow);
+}
+function pcXf(x,y,z,yaw,pitch,roll){
+const cr=Math.cos(roll),sr=Math.sin(roll);
+const cp=Math.cos(pitch),sp=Math.sin(pitch);
+const ch=Math.cos(yaw),sh=Math.sin(yaw);
+const x1=x*cr-y*sr,y1=x*sr+y*cr;
+const y2=y1*cp-z*sp,z2=y1*sp+z*cp;
+return[x1*ch+z2*sh,y2,-x1*sh+z2*ch];
+}
+function pcMBBox(mb,cx,cy,cz,sx,sy,sz,col,glow,yaw,pitch,roll){
+const hx=sx/2,hy=sy/2,hz=sz/2;
+const P=(ix,iy,iz)=>{
+const p=pcXf(ix*hx,iy*hy,iz*hz,yaw||0,pitch||0,roll||0);
+return[cx+p[0],cy+p[1],cz+p[2]];
+};
+const p000=P(-1,-1,-1),p100=P(1,-1,-1),p010=P(-1,1,-1),p110=P(1,1,-1);
+const p001=P(-1,-1,1),p101=P(1,-1,1),p011=P(-1,1,1),p111=P(1,1,1);
+pcMBQuad(mb,p001,p101,p111,p011,col,glow);
+pcMBQuad(mb,p100,p000,p010,p110,col,glow);
+pcMBQuad(mb,p101,p100,p110,p111,col,glow);
+pcMBQuad(mb,p000,p001,p011,p010,col,glow);
+pcMBQuad(mb,p011,p111,p110,p010,col,glow);
+pcMBQuad(mb,p000,p100,p101,p001,col,glow);
+}
+function pcMBCyl(mb,cx,cy,cz,rTop,rBot,h,seg,col,glow,yaw,pitch,roll,noTop,noBottom){
+const hh=h/2;
+const pt=(r,a,y)=>{
+const p=pcXf(Math.cos(a)*r,y,Math.sin(a)*r,yaw||0,pitch||0,roll||0);
+return[cx+p[0],cy+p[1],cz+p[2]];
+};
+for(let i=0;i<seg;i++){
+const a0=(i/seg)*Math.PI*2,a1=((i+1)/seg)*Math.PI*2;
+const t0=pt(rTop,a0,hh),t1=pt(rTop,a1,hh),b0=pt(rBot,a0,-hh),b1=pt(rBot,a1,-hh);
+if(rTop>1e-4)pcMBTri(mb,t0[0],t0[1],t0[2],t1[0],t1[1],t1[2],b1[0],b1[1],b1[2],col,glow);
+if(rBot>1e-4)pcMBTri(mb,t0[0],t0[1],t0[2],b1[0],b1[1],b1[2],b0[0],b0[1],b0[2],col,glow);
+if(!noTop&&rTop>1e-4){
+const ct=pcXf(0,hh,0,yaw||0,pitch||0,roll||0);
+pcMBTri(mb,cx+ct[0],cy+ct[1],cz+ct[2],t1[0],t1[1],t1[2],t0[0],t0[1],t0[2],col,glow);
+}
+if(!noBottom&&rBot>1e-4){
+const cb=pcXf(0,-hh,0,yaw||0,pitch||0,roll||0);
+pcMBTri(mb,cx+cb[0],cy+cb[1],cz+cb[2],b0[0],b0[1],b0[2],b1[0],b1[1],b1[2],col,glow);
+}
+}
+}
+function pcMBSphere(mb,cx,cy,cz,rx,ry,rz,seg,rings,col,glow,yaw){
+const P=(i,j)=>{
+const phi=(i/rings)*Math.PI,th=(j/seg)*Math.PI*2;
+const sp=Math.sin(phi),cp=Math.cos(phi);
+const p=pcXf(sp*Math.cos(th)*rx,cp*ry,sp*Math.sin(th)*rz,yaw||0,0,0);
+return[cx+p[0],cy+p[1],cz+p[2]];
+};
+for(let i=0;i<rings;i++){
+for(let j=0;j<seg;j++){
+const a=P(i,j),b=P(i,j+1),c=P(i+1,j+1),d=P(i+1,j);
+if(i>0)pcMBTri(mb,a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],col,glow);
+if(i<rings-1)pcMBTri(mb,a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2],col,glow);
+}
+}
+}
+function pcMBDiamond(mb,r,h,col,glow){
+const top=[0,h,0],bot=[0,-h,0];
+const ring=[[r,0,0],[0,0,r],[-r,0,0],[0,0,-r]];
+for(let i=0;i<4;i++){
+const a=ring[i],b=ring[(i+1)%4];
+pcMBTri(mb,a[0],a[1],a[2],top[0],top[1],top[2],b[0],b[1],b[2],col,glow);
+pcMBTri(mb,a[0],a[1],a[2],b[0],b[1],b[2],bot[0],bot[1],bot[2],col,glow);
+}
+}
+function pcMBRing(inner,outer,seg){
+const mb=pcMB(),white=[1,1,1];
+for(let i=0;i<seg;i++){
+const a0=(i/seg)*Math.PI*2,a1=((i+1)/seg)*Math.PI*2;
+const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+const A=[c0*inner,0,s0*inner],B=[c0*outer,0,s0*outer],C=[c1*outer,0,s1*outer],D=[c1*inner,0,s1*inner];
+pcMBQuad(mb,A,D,C,B,white,1);
+}
+return mb;
+}
+function pcMBToArray(mb){return new Float32Array(mb.d);}
+function pcBuildBoatMesh(){
+const C=PC_COLORS,mb=pcMB();
+const secs=[
+[-2.2,0.80,-0.28,0.64],[-1.25,0.98,-0.38,0.66],[0.2,1.0,-0.40,0.70],
+[1.2,0.86,-0.32,0.80],[1.95,0.5,-0.12,0.92],[2.5,0.03,0.12,1.0],
+];
+for(let i=0;i<secs.length-1;i++){
+const s0=secs[i],s1=secs[i+1];
+const m0=s0[3]-0.13,m1=s1[3]-0.13;
+for(let side= -1;side<=1;side+=2){
+pcMBQuadFacing(mb,
+[side*s0[1],m0,s0[0]],[side*s1[1],m1,s1[0]],[side*s1[1],s1[3],s1[0]],[side*s0[1],s0[3],s0[0]],
+side,0.3,0,C.cream,0);
+pcMBQuadFacing(mb,
+[side*s0[1]*0.94,s0[2],s0[0]],[side*s1[1]*0.94,s1[2],s1[0]],[side*s1[1],m1,s1[0]],[side*s0[1],m0,s0[0]],
+side,0.1,0,C.hullBlue,0);
+}
+pcMBQuadFacing(mb,
+[-s0[1]*0.94,s0[2],s0[0]],[s0[1]*0.94,s0[2],s0[0]],[s1[1]*0.94,s1[2],s1[0]],[-s1[1]*0.94,s1[2],s1[0]],
+0,-1,0,C.hullRed,0);
+pcMBQuadFacing(mb,
+[-s0[1]*0.9,s0[3]-0.07,s0[0]],[-s1[1]*0.9,s1[3]-0.07,s1[0]],[s1[1]*0.9,s1[3]-0.07,s1[0]],[s0[1]*0.9,s0[3]-0.07,s0[0]],
+0,1,0,C.deck,0);
+}
+const st=secs[0];
+pcMBQuadFacing(mb,[-st[1],st[2],st[0]],[st[1],st[2],st[0]],[st[1],st[3],st[0]],[-st[1],st[3],st[0]],0,0,-1,C.hullBlue,0);
+pcMBBox(mb,0,st[3]-0.13,st[0]-0.01,st[1]*2.0,0.14,0.06,C.cream,0);
+const bw=secs[secs.length-1];
+pcMBQuadFacing(mb,[-bw[1],bw[2],bw[0]],[bw[1],bw[2],bw[0]],[bw[1],bw[3],bw[0]],[-bw[1],bw[3],bw[0]],0,0,1,C.cream,0);
+pcMBCyl(mb,0,0.9,2.05,0.06,0.09,0.18,6,C.rockDark,0);
+pcMBBox(mb,0,1.05,0.38,1.34,0.96,0.98,C.hullBlue,0);
+pcMBBox(mb,0,1.59,0.38,1.54,0.14,1.18,C.cream,0);
+pcMBBox(mb,0,1.22,0.88,0.68,0.36,0.05,C.glass,0.15);
+pcMBBox(mb,-0.68,1.22,0.38,0.05,0.34,0.56,C.glass,0.15);
+pcMBBox(mb,0.68,1.22,0.38,0.05,0.34,0.56,C.glass,0.15);
+pcMBCyl(mb,-0.72,1.06,0.38,0.25,0.25,0.06,10,C.red,0.1,0,0,Math.PI/2);
+pcMBCyl(mb,-0.75,1.06,0.38,0.12,0.12,0.06,8,C.white,0.1,0,0,Math.PI/2);
+pcMBCyl(mb,0,2.0,0.2,0.27,0.31,0.86,10,C.red,0,0,0.06,0);
+pcMBCyl(mb,0,2.55,0.18,0.28,0.285,0.24,10,C.white,0,0,0.06,0);
+pcMBCyl(mb,0,2.76,0.17,0.27,0.28,0.18,10,C.red,0,0,0.06,0);
+pcMBCyl(mb,0,2.87,0.16,0.24,0.26,0.08,10,C.black,0,0,0.06,0);
+pcMBCyl(mb,0,1.1,-0.44,0.26,0.26,0.07,10,C.woodDark,0,0,0,Math.PI/2);
+pcMBCyl(mb,0,1.1,-0.46,0.08,0.08,0.1,8,C.gold,0.4,0,0,Math.PI/2);
+const tz= -0.95;
+pcMBSphere(mb,0,0.99,tz-0.04,0.33,0.38,0.28,9,6,C.hullBlue,0);
+pcMBSphere(mb,0,1.2,tz-0.1,0.34,0.13,0.25,8,4,C.white,0);
+pcMBSphere(mb,0,0.86,tz-0.32,0.11,0.11,0.11,6,4,C.fur,0);
+pcMBSphere(mb,-0.31,1.06,tz+0.2,0.11,0.11,0.2,7,5,C.fur,0);
+pcMBSphere(mb,0.31,1.06,tz+0.2,0.11,0.11,0.2,7,5,C.fur,0);
+pcMBSphere(mb,0,1.49,tz,0.35,0.34,0.34,12,8,C.fur,0);
+pcMBSphere(mb,-0.26,1.75,tz-0.03,0.115,0.115,0.095,7,5,C.fur,0);
+pcMBSphere(mb,0.26,1.75,tz-0.03,0.115,0.115,0.095,7,5,C.fur,0);
+pcMBSphere(mb,0,1.39,tz+0.28,0.16,0.13,0.13,8,5,C.furLight,0);
+pcMBSphere(mb,0,1.44,tz+0.4,0.055,0.045,0.045,6,4,C.black,0);
+pcMBSphere(mb,-0.125,1.57,tz+0.305,0.045,0.05,0.03,6,4,C.black,0);
+pcMBSphere(mb,0.125,1.57,tz+0.305,0.045,0.05,0.03,6,4,C.black,0);
+pcMBCyl(mb,0,1.8,tz,0.39,0.39,0.065,12,C.navy,0);
+pcMBCyl(mb,0,1.92,tz,0.29,0.31,0.2,12,C.white,0);
+pcMBCyl(mb,0,1.85,tz,0.315,0.32,0.055,12,C.navy,0);
+pcMBSphere(mb,0,1.94,tz+0.3,0.05,0.05,0.03,6,4,C.gold,0.8);
+pcMBSphere(mb,0,1.94,tz-0.3,0.05,0.05,0.03,6,4,C.gold,0.8);
+return mb;
+}
+let pcBobArtRaw=null,pcBobAssets=null;
+async function pcGunzipBase64(b64){
+const bin=atob(b64),gz=new Uint8Array(bin.length);
+for(let i=0;i<bin.length;i++)gz[i]=bin.charCodeAt(i);
+if(typeof DecompressionStream==='undefined')throw new Error('DecompressionStream unavailable');
+const stream=new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function pcLoadBobArt(){
+if(pcBobArtRaw||typeof PC_BOB_ART==='undefined')return;
+const A=PC_BOB_ART;
+pcBobArtRaw=await pcGunzipBase64(A.d);
+if(pcBobArtRaw.length!==1+A.pal*4+A.nverts*7+A.ntris*6)throw new Error('Bob art payload size mismatch');
+pcBobAssets={};
+const extra={orca:typeof PC_BOB_ORCA!=='undefined'?PC_BOB_ORCA:null,crate:typeof PC_BOB_CRATE!=='undefined'?PC_BOB_CRATE:null,world:typeof PC_BOB_WORLD!=='undefined'?PC_BOB_WORLD:null};
+for(const k of Object.keys(extra)){
+const P=extra[k];
+if(!P)continue;
+const raw=await pcGunzipBase64(P.d);
+if(raw.length!==1+P.pal*4+P.nverts*7+P.ntris*6)throw new Error('Bob '+k+' payload size mismatch');
+pcBobAssets[k]={P,raw};
+}
+}
+function pcBuildBobMeshData(A,raw){
+const ib=raw;
+const nv=A.nverts,B=A.bounds,nt=A.ntris,np=A.pal;
+const x0=B[0],y0=B[1],z0=B[2],sx=(B[3]-B[0])/65535,sy=(B[4]-B[1])/65535,sz=(B[5]-B[2])/65535;
+const px=new Float32Array(nv),py=new Float32Array(nv),pz=new Float32Array(nv);
+const cr=new Float32Array(nv),cg=new Float32Array(nv),cb=new Float32Array(nv),cgl=new Float32Array(nv);
+const palOff=1,posOff=palOff+np*4,ciOff=posOff+nv*6,lo=ciOff+nv,ni=nt*3,hi=lo+ni;
+const o=(c)=>posOff+c*nv;
+for(let i=0;i<nv;i++){
+px[i]=x0+(raw[o(0)+i]|(raw[o(1)+i]<<8))*sx;
+py[i]=y0+(raw[o(2)+i]|(raw[o(3)+i]<<8))*sy;
+pz[i]=z0+(raw[o(4)+i]|(raw[o(5)+i]<<8))*sz;
+const p=palOff+raw[ciOff+i]*4;
+cr[i]=raw[p]/255;cg[i]=raw[p+1]/255;cb[i]=raw[p+2]/255;cgl[i]=raw[p+3]/255;
+}
+const d=new Float32Array(nt*30);
+let w=0;
+for(let t=0;t<nt;t++){
+const io=t*3;
+const i0=ib[lo+io]|(ib[hi+io]<<8),i1=ib[lo+io+1]|(ib[hi+io+1]<<8),i2=ib[lo+io+2]|(ib[hi+io+2]<<8);
+const ax=px[i0],ay=py[i0],az=pz[i0];
+const ux=px[i1]-ax,uy=py[i1]-ay,uz=pz[i1]-az;
+const vx=px[i2]-ax,vy=py[i2]-ay,vz=pz[i2]-az;
+let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+const l=Math.hypot(nx,ny,nz)||1;
+nx/=l;ny/=l;nz/=l;
+for(let j=0;j<3;j++){
+const id=j===0?i0:j===1?i1:i2;
+d[w++]=px[id];d[w++]=py[id];d[w++]=pz[id];
+d[w++]=nx;d[w++]=ny;d[w++]=nz;
+d[w++]=cr[id];d[w++]=cg[id];d[w++]=cb[id];d[w++]=cgl[id];
+}
+}
+return{d,tris:nt};
+}
+function pcBuildBobBoatMesh(){
+if(typeof PC_BOB_ART==='undefined'|| !pcBobArtRaw)return pcBuildBoatMesh();
+const A=PC_BOB_ART,mesh=pcBuildBobMeshData(A,pcBobArtRaw),d=mesh.d;
+let anim=null;
+if(A.anim){
+const uv=A.anim[1]*10,hv=A.anim[2]*10,av=A.anim[3]*10,st=A.anim[0]*10,tot=uv+hv+av;
+anim={start:st,upperCount:uv,headCount:hv,piv:A.piv,rest:d.slice(st,st+tot),out:new Float32Array(tot),active:false};
+}
+return{d,tris:mesh.tris,anim};
+}
+function pcBuildBobAssetMesh(key,fallback){
+if(!pcBobAssets|| !pcBobAssets[key])return fallback();
+const{P,raw}=pcBobAssets[key];
+return pcBuildBobMeshData(P,raw);
+}
+function pcBuildBobOrcaMesh(){return pcBuildBobAssetMesh('orca',pcBuildOrcaMesh);}
+function pcBuildBobCrateMesh(){return pcBuildBobAssetMesh('crate',pcBuildCrateMesh);}
+function pcBuildBobWorldMesh(){
+if(!pcBobAssets|| !pcBobAssets.world)return pcBuildWorldMesh();
+const C=PC_COLORS,W=PC_WORLD,mb=pcMB();
+const hills=[[-44,-36,17,9],[-18,-46,14,7.5],[12,-48,19,9.5],[40,-40,15,10],[54,-12,14,8.5],[-54,-6,15,9.5],[48,24,13,7.5],[-48,28,14,8.5]];
+for(const[x,z,r,h]of hills){
+pcMBCyl(mb,x,-1.2,z,r*0.16,r,h,9,C.hill,0);
+pcMBCyl(mb,x+r*0.22,-1.0,z+r*0.16,r*0.1,r*0.62,h*0.66,8,C.hill2,0);
+}
+const clouds=[[-34,13.5,-52,1.35],[8,15.5,-56,1.6],[38,14,-46,1.4],[-48,14,-22,1.4],[-10,16.5,-56,1.4],[56,13.5,-24,1.3],[46,14,10,1.15],[-40,13.5,18,1.2]];
+for(const[x,y,z,s]of clouds){
+pcMBSphere(mb,x,y,z,4.8*s,2.0*s,2.8*s,8,4,C.cloud,0.55);
+pcMBSphere(mb,x+3.6*s,y-0.4*s,z+0.4*s,3.2*s,1.6*s,2.2*s,7,4,C.cloud,0.55);
+pcMBSphere(mb,x-3.2*s,y-0.5*s,z-0.2*s,2.8*s,1.4*s,2.0*s,7,4,C.cloud,0.55);
+}
+const isl=W.island;
+pcMBCyl(mb,isl.x,0.1,isl.z,5.6,7.7,2.0,16,C.sand,0);
+pcMBCyl(mb,isl.x,1.2,isl.z,4.2,5.5,0.62,14,C.grass,0);
+pcMBCyl(mb,35,-0.4,8,2.2,3.6,1.7,10,C.sand,0);
+const base=pcMBToArray(mb);
+const bob=pcBuildBobAssetMesh('world',pcBuildWorldMesh).d;
+const out=new Float32Array(base.length+bob.length);
+out.set(base);out.set(bob,base.length);
+return{d:out,tris:(base.length+bob.length)/30};
+}
+function pcArtRnd(s,i,k){
+let h=(s^Math.imul(i,374761393)^Math.imul(k,668265263))>>>0;
+h=Math.imul(h^(h>>>13),1274126177);
+h^=h>>>16;
+return(h>>>0)/4294967296;
+}
+function pcArtNext(R){
+R.artI++;
+const s=R.animSeed,i=R.artI;
+const gap=5+8*pcArtRnd(s,i,0);
+R.artGap=gap;
+R.artStart=i?R.artEnd+gap:gap;
+R.artDur=1.5+0.9*pcArtRnd(s,i,1);
+R.artPause=0.2+0.2*pcArtRnd(s,i,2);
+R.artAmp=0.85+0.25*pcArtRnd(s,i,3);
+R.artWave=pcArtRnd(s,i,4)<0.58?0.45+0.25*pcArtRnd(s,i,5):0;
+R.artCycles=1+((pcArtRnd(s,i,6)*2)|0);
+R.artEnd=R.artStart+R.artDur;
+}
+function pcArtTimeline(seed,n){
+const R={animSeed:seed>>>0||1,artI:-1,artEnd:0};
+const out=[];
+for(let i=0;i<n;i++){
+pcArtNext(R);
+out.push({i:R.artI,start:+R.artStart.toFixed(3),gap:+R.artGap.toFixed(3),dur:+R.artDur.toFixed(3),pause:+R.artPause.toFixed(3),amp:+R.artAmp.toFixed(3),wave:+R.artWave.toFixed(3),cycles:R.artCycles});
+}
+return out;
+}
+function pcUpdateBobAnim(R){
+const A=R.bobAnim,gl=R.gl;
+if(!A)return;
+const t=R.animT||0;
+if(R.artI<0||t<R.artStart){R.artI= -1;R.artEnd=0;}
+if(R.artI<0)pcArtNext(R);
+while(t>=R.artEnd)pcArtNext(R);
+const u=(t-R.artStart)/R.artDur;
+if(u<=0||u>=1){
+if(A.active){gl.bindBuffer(gl.ARRAY_BUFFER,A.buf);gl.bufferSubData(gl.ARRAY_BUFFER,A.start*4,A.rest);A.active=false;}
+return;
+}
+const a=(R.artDur-R.artPause)/(2*R.artDur);
+const v=u<a?u/a:u>1-a?(1-u)/a:1;
+const e=v*v*(3-2*v);
+const yw=1.05*R.artAmp*e,yh=1.90*R.artAmp*e;
+const wv= -R.artWave*e*Math.cos(2*Math.PI*R.artCycles*(u-0.5));
+const cw=Math.cos(yw),sw=Math.sin(yw),ch=Math.cos(yh),sh=Math.sin(yh),ca=Math.cos(wv),sa=Math.sin(wv);
+const out=A.out,rest=A.rest,uN=A.upperCount,hN=uN+A.headCount,P=A.piv;
+out.set(rest);
+for(let i=0;i<rest.length;i+=10){
+const x=out[i],y=out[i+1],z=out[i+2],nx=out[i+3],ny=out[i+4],nz=out[i+5];
+if(i<uN){
+const dx=x-P[0],dz=z-P[1];
+out[i]=P[0]+dx*cw+dz*sw;out[i+2]=P[1]-dx*sw+dz*cw;
+out[i+3]=nx*cw+nz*sw;out[i+5]= -nx*sw+nz*cw;
+}else if(i<hN){
+const dx=x-P[0],dz=z-P[1];
+out[i]=P[0]+dx*ch+dz*sh;out[i+2]=P[1]-dx*sh+dz*ch;
+out[i+3]=nx*ch+nz*sh;out[i+5]= -nx*sh+nz*ch;
+}else{
+const dx=x-P[2],dy=y-P[3];
+const x1=P[2]+dx*ca-dy*sa,y1=P[3]+dx*sa+dy*ca;
+const nx1=nx*ca-ny*sa,ny1=nx*sa+ny*ca;
+const ddx=x1-P[0],ddz=z-P[1];
+out[i]=P[0]+ddx*cw+ddz*sw;out[i+1]=y1;out[i+2]=P[1]-ddx*sw+ddz*cw;
+out[i+3]=nx1*cw+nz*sw;out[i+4]=ny1;out[i+5]= -nx1*sw+nz*cw;
+}
+}
+gl.bindBuffer(gl.ARRAY_BUFFER,A.buf);
+gl.bufferSubData(gl.ARRAY_BUFFER,A.start*4,out);
+A.active=true;
+}
+function pcBuildOrcaMesh(){
+const C=PC_COLORS,mb=pcMB();
+const k=C.orca,w=[0.96,0.98,1.0];
+pcMBSphere(mb,0,0,0,0.62,0.58,1.75,12,7,k,0);
+pcMBSphere(mb,0,-0.22,0.22,0.5,0.4,1.25,10,6,w,0);
+pcMBSphere(mb,-0.47,0.14,0.78,0.1,0.15,0.3,7,5,w,0);
+pcMBSphere(mb,0.47,0.14,0.78,0.1,0.15,0.3,7,5,w,0);
+pcMBSphere(mb,-0.53,0.02,1.05,0.045,0.06,0.06,5,4,C.black,0);
+pcMBSphere(mb,0.53,0.02,1.05,0.045,0.06,0.06,5,4,C.black,0);
+pcMBSphere(mb,0,-0.06,1.62,0.38,0.3,0.42,9,5,k,0);
+pcMBSphere(mb,0,-0.27,1.45,0.3,0.18,0.36,8,4,w,0);
+pcMBCyl(mb,0,0.82,-0.12,0.03,0.36,0.86,5,k,0,0,0,0.22);
+pcMBBox(mb,-0.66,-0.2,0.5,0.62,0.09,0.34,k,0,-0.5,0,-0.45);
+pcMBBox(mb,0.66,-0.2,0.5,0.62,0.09,0.34,k,0,0.5,0,0.45);
+pcMBBox(mb,-0.36,0.02,-1.72,0.62,0.09,0.4,k,0,-0.55,0,0);
+pcMBBox(mb,0.36,0.02,-1.72,0.62,0.09,0.4,k,0,0.55,0,0);
+return mb;
+}
+function pcBuildCrateMesh(){
+const mb=pcMB();
+const g=(v)=>[v,v,v];
+pcMBBox(mb,0,0,0,1.3,1.3,1.3,g(0.78),0);
+const t=0.17,s=1.5,o=0.67;
+for(const sx of[-1,1])for(const sz of[-1,1])pcMBBox(mb,sx*o,0,sz*o,t,s,t,g(1),0.05);
+for(const sy of[-1,1]){
+for(const s2 of[-1,1]){
+pcMBBox(mb,0,sy*o,s2*o,s,t,t,g(0.94),0.05);
+pcMBBox(mb,s2*o,sy*o,0,t,t,s,g(0.94),0.05);
+}
+}
+for(const s2 of[-1,1]){
+pcMBBox(mb,0,0,s2*0.7,1.46,0.1,0.06,g(0.86),0.03);
+pcMBBox(mb,s2*0.7,0,0,0.06,0.1,1.46,g(0.86),0.03);
+}
+return mb;
+}
+function pcAddPalm(mb,x,y,z,h,leanX,leanZ,phase){
+const C=PC_COLORS;
+for(let i=0;i<3;i++){
+const f=(i+0.5)/3;
+pcMBCyl(mb,x+leanX*f,y+h*f,z+leanZ*f,0.14,0.21,h/3+0.08,6,C.trunk,0,0,leanZ*0.12,-leanX*0.12);
+}
+const tx=x+leanX,ty=y+h,tz=z+leanZ;
+for(let k=0;k<6;k++){
+const a=(k/6)*Math.PI*2+phase;
+const pitch=0.38+(k%2)*0.26;
+const dirX=Math.sin(a),dirZ=Math.cos(a);
+const off=0.95;
+pcMBBox(mb,tx+dirX*off*Math.cos(pitch),ty-Math.sin(pitch)*off+0.12,tz+dirZ*off*Math.cos(pitch),
+0.52,0.1,2.3,k%2?C.leaf:C.leaf2,0,a,pitch,0);
+}
+pcMBSphere(mb,tx+0.12,ty-0.12,tz+0.1,0.15,0.15,0.15,6,4,C.woodDark,0);
+pcMBSphere(mb,tx-0.14,ty-0.14,tz-0.06,0.14,0.14,0.14,6,4,C.woodDark,0);
+}
+function pcAddRock(mb,x,y,z,r,col,seed){
+const C=PC_COLORS;
+pcMBSphere(mb,x,y,z,r*1.1,r*0.82,r*0.95,7,4,col||C.rock,0,seed||0);
+pcMBSphere(mb,x+r*0.62,y-r*0.18,z+r*0.28,r*0.62,r*0.5,r*0.58,6,3,C.rockLight,0,seed||0.6);
+pcMBSphere(mb,x-r*0.55,y-r*0.25,z-r*0.2,r*0.5,r*0.4,r*0.46,6,3,C.rockDark,0,seed||0.3);
+}
+function pcBuildWorldMesh(){
+const C=PC_COLORS,W=PC_WORLD,mb=pcMB();
+const hills=[[-44,-36,17,9],[-18,-46,14,7.5],[12,-48,19,9.5],[40,-40,15,10],[54,-12,14,8.5],[-54,-6,15,9.5],[48,24,13,7.5],[-48,28,14,8.5]];
+for(const[x,z,r,h]of hills){
+pcMBCyl(mb,x,-1.2,z,r*0.16,r,h,9,C.hill,0);
+pcMBCyl(mb,x+r*0.22,-1.0,z+r*0.16,r*0.1,r*0.62,h*0.66,8,C.hill2,0);
+}
+const clouds=[[-34,13.5,-52,1.35],[8,15.5,-56,1.6],[38,14,-46,1.4],[-48,14,-22,1.4],[-10,16.5,-56,1.4],[56,13.5,-24,1.3],[46,14,10,1.15],[-40,13.5,18,1.2]];
+for(const[x,y,z,s]of clouds){
+pcMBSphere(mb,x,y,z,4.8*s,2.0*s,2.8*s,8,4,C.cloud,0.55);
+pcMBSphere(mb,x+3.6*s,y-0.4*s,z+0.4*s,3.2*s,1.6*s,2.2*s,7,4,C.cloud,0.55);
+pcMBSphere(mb,x-3.2*s,y-0.5*s,z-0.2*s,2.8*s,1.4*s,2.0*s,7,4,C.cloud,0.55);
+}
+const isl=W.island;
+pcMBCyl(mb,isl.x,0.1,isl.z,5.6,7.7,2.0,16,C.sand,0);
+pcMBCyl(mb,isl.x,1.2,isl.z,4.2,5.5,0.62,14,C.grass,0);
+const beachRocks=[[-5.3,2.6,1.15],[-2.4,5.6,0.95],[2.6,5.6,1.2],[5.5,2.0,1.0],[5.2,-2.6,1.25],[-1.6,-5.8,0.9],[-4.9,-3.2,0.8]];
+for(let i=0;i<beachRocks.length;i++){
+const[dx,dz,r]=beachRocks[i];
+pcAddRock(mb,isl.x+dx,0.42+r*0.2,isl.z+dz,r,i%2?C.rock:C.rockDark,i*0.7);
+}
+const lx=19.4,lz= -12.4,ly=1.5;
+pcMBCyl(mb,lx,ly+0.25,lz,1.78,1.95,0.5,12,C.rockLight,0);
+pcMBCyl(mb,lx,ly+2.8,lz,0.92,1.32,4.6,12,C.white,0);
+pcMBCyl(mb,lx,ly+1.45,lz,1.22,1.3,0.82,12,C.red,0);
+pcMBCyl(mb,lx,ly+3.42,lz,1.0,1.08,0.78,12,C.red,0);
+pcMBCyl(mb,lx,ly+5.18,lz,1.42,1.42,0.24,12,C.redDark,0);
+pcMBCyl(mb,lx,ly+5.68,lz,0.7,0.7,0.8,10,C.lamp,1.9);
+pcMBCyl(mb,lx,ly+6.56,lz,0.04,1.06,0.96,12,C.red,0);
+pcMBSphere(mb,lx,ly+7.12,lz,0.13,0.13,0.13,6,4,C.gold,1.2);
+const bdx=W.bank.x-lx,bdz=W.bank.z-lz,bl=Math.hypot(bdx,bdz);
+const dnx=bdx/bl,dnz=bdz/bl;
+pcMBBox(mb,lx+dnx*1.22,ly+0.95,lz+dnz*1.22,0.82,1.55,0.3,C.woodDark,0,Math.atan2(dnx,dnz));
+pcMBBox(mb,lx+dnx*1.18,ly+1.82,lz+dnz*1.18,1.02,0.16,0.36,C.cream,0,Math.atan2(dnx,dnz));
+pcMBBox(mb,15.9,1.74,-10.2,0.9,0.9,0.9,C.woodLight,0,0.3);
+pcMBBox(mb,16.85,1.62,-10.9,0.75,0.75,0.75,C.wood,0,-0.2);
+pcMBCyl(mb,20.9,1.85,-9.6,0.32,0.36,0.85,8,C.woodDark,0);
+pcMBCyl(mb,15.1,2.9,-11.6,0.06,0.07,3.0,5,C.white,0);
+pcMBBox(mb,15.1,4.05,-11.25,0.06,0.62,0.7,C.red,0.15,0);
+pcAddPalm(mb,15.6,1.45,-13.6,3.0,-0.7,0.4,0.3);
+pcAddPalm(mb,20.9,1.45,-8.6,2.6,0.55,0.5,1.1);
+pcAddPalm(mb,17.2,1.45,-9.0,2.0,0.3,0.35,2.0);
+pcMBBox(mb,-20,-0.05,-30.3,35,2.0,13.2,C.sand,0);
+pcMBBox(mb,-20,1.02,-30.5,34.4,0.36,12.4,C.grass,0);
+const dockX0= -25.3,dockX1= -12.7,nPlanks=13,pw=(dockX1-dockX0)/nPlanks;
+for(let i=0;i<nPlanks;i++){
+pcMBBox(mb,dockX0+pw*(i+0.5),1.0,-21.25,pw-0.07,0.26,4.65,i%2?C.woodLight:C.wood,0);
+}
+for(const px of[-25.0,-22.5,-20.0,-17.5,-15.0,-12.9]){
+for(const pz of[-23.2,-19.35])pcMBCyl(mb,px,0.2,pz,0.2,0.22,2.1,7,C.woodDark,0);
+}
+for(const px of[-25.0,-21.0,-17.0,-13.0])pcMBCyl(mb,px,1.58,-19.15,0.1,0.12,1.0,6,C.wood,0);
+pcMBBox(mb,-19,2.0,-19.15,12.3,0.15,0.2,C.woodLight,0);
+for(const[bx,bz]of[[-24.2,-20.1],[-20.6,-19.8],[-13.6,-19.9]])pcMBCyl(mb,bx,1.3,bz,0.15,0.18,0.4,6,C.rockDark,0);
+pcMBBox(mb,-23.6,1.74,-22.5,1.2,1.2,1.2,C.woodLight,0,0.12);
+pcMBBox(mb,-22.2,1.74,-22.6,1.2,1.2,1.2,C.wood,0,-0.18);
+pcMBBox(mb,-22.9,2.94,-22.55,1.15,1.15,1.15,C.woodLight,0,0.3);
+pcMBBox(mb,-23.6,2.37,-22.5,1.24,0.1,1.24,C.woodDark,0,0.12);
+pcMBCyl(mb,-15.6,3.0,-22.6,0.13,0.17,4.0,6,C.woodDark,0,0,0,0.22);
+pcMBCyl(mb,-15.6,3.0,-22.6,0.13,0.17,4.0,6,C.woodDark,0,0,0,-0.22);
+pcMBBox(mb,-15.6,5.0,-20.5,0.26,0.26,4.6,C.wood,0);
+pcMBBox(mb,-15.6,3.75,-18.7,0.06,2.2,0.06,C.rockDark,0);
+pcMBBox(mb,-15.6,2.25,-18.7,1.05,1.05,1.05,C.woodLight,0,0.25);
+pcMBBox(mb,-15.6,1.25,-22.3,0.9,0.55,0.7,C.rockDark,0);
+const hx= -20.5,hz= -27.4,hy=1.2;
+pcMBBox(mb,hx,hy+2.1,hz,7.2,4.2,5.0,C.red,0);
+pcMBBox(mb,hx,hy+0.18,hz,7.45,0.36,5.25,C.cream,0);
+const x0=hx-4.15,x1=hx+4.15,zc=hz,hzr=3.0,yE=hy+4.12,yR=hy+5.95;
+pcMBQuadFacing(mb,[x0,yE,zc+hzr],[x1,yE,zc+hzr],[x1,yR,zc],[x0,yR,zc],0,1,0.5,C.roof,0);
+pcMBQuadFacing(mb,[x0,yE,zc-hzr],[x1,yE,zc-hzr],[x1,yR,zc],[x0,yR,zc],0,1,-0.5,C.roof,0);
+pcMBTri(mb,x1,yE,zc+hzr,x1,yE,zc-hzr,x1,yR,zc,C.red,0);
+pcMBTri(mb,x0,yE,zc-hzr,x0,yE,zc+hzr,x0,yR,zc,C.red,0);
+pcMBBox(mb,hx+2.6,hy+5.3,hz-0.6,0.85,2.2,0.85,C.rockLight,0);
+pcMBBox(mb,hx+2.6,hy+6.45,hz-0.6,1.05,0.2,1.05,C.roof,0);
+const fz=hz+2.5;
+for(const wx of[hx-2.25,hx+2.25]){
+pcMBBox(mb,wx,hy+2.7,fz+0.03,1.42,1.42,0.14,C.cream,0);
+pcMBBox(mb,wx,hy+2.7,fz+0.08,0.98,0.98,0.16,C.glass,0.12);
+pcMBBox(mb,wx,hy+2.7,fz+0.15,1.02,0.1,0.12,C.cream,0);
+pcMBBox(mb,wx,hy+2.7,fz+0.15,0.1,1.02,0.12,C.cream,0);
+}
+pcMBBox(mb,hx,hy+1.38,fz+0.02,1.34,2.3,0.12,C.cream,0);
+pcMBBox(mb,hx,hy+1.3,fz+0.08,1.0,2.06,0.14,C.woodDark,0);
+pcMBBox(mb,hx,hy+2.7,fz+0.09,0.9,0.8,0.1,C.glass,0.1);
+const r=W.ramp,px= -r.dz,pz=r.dx,L=r.halfLen,Wd=r.halfWidth,H=r.height;
+const RP=(along,side,y)=>[r.x+r.dx*along+px*side,y,r.z+r.dz*along+pz*side];
+const deckY=(along)=>0.1+((along+L)/(2*L))*H;
+for(let k=0;k<6;k++){
+const a0= -L+(k/6)*2*L,a1= -L+((k+1)/6)*2*L;
+const y0=deckY(a0),y1=deckY(a1);
+pcMBQuadFacing(mb,RP(a0,-Wd,y0),RP(a0,Wd,y0),RP(a1,Wd,y1),RP(a1,-Wd,y1),-r.dx*0.2,1,-r.dz*0.2,k%2?C.woodLight:[0.93,0.73,0.46],0);
+pcMBQuadFacing(mb,RP(a0,-Wd,y0-0.14),RP(a0,Wd,y0-0.14),RP(a1,Wd,y1-0.14),RP(a1,-Wd,y1-0.14),0,-1,0,C.woodDark,0);
+}
+const rampYaw=Math.atan2(r.dx,r.dz),rampPitch= -Math.atan2(H,2*L);
+const railLen=Math.hypot(2*L,H)+0.25;
+for(let side= -1;side<=1;side+=2){
+const nX=px*side,nZ=pz*side;
+const a=RP(-L,side*Wd,-0.5),b=RP(L,side*Wd,-0.5),c=RP(L,side*Wd,H),d=RP(-L,side*Wd,deckY(-L));
+pcMBQuadFacing(mb,a,b,c,d,nX,0,nZ,C.wood,0);
+const rail=RP(0,side*(Wd-0.08),deckY(0)+0.16);
+pcMBBox(mb,rail[0],rail[1],rail[2],0.16,0.18,railLen,C.woodDark,0,rampYaw,rampPitch,0);
+const postA=RP(-L+0.2,side*(Wd-0.08),deckY(-L+0.2)+0.05);
+const postB=RP(L-0.2,side*(Wd-0.08),deckY(L-0.2)+0.05);
+pcMBBox(mb,postA[0],postA[1]+0.2,postA[2],0.14,0.5,0.14,C.woodDark,0,rampYaw);
+pcMBBox(mb,postB[0],postB[1]+0.2,postB[2],0.14,0.5,0.14,C.woodDark,0,rampYaw);
+}
+pcMBQuadFacing(mb,RP(L,-Wd,-0.5),RP(L,Wd,-0.5),RP(L,Wd,H),RP(L,-Wd,H),r.dx,0,r.dz,C.wood,0);
+for(const side of[-1,1]){
+pcMBCyl(mb,r.x+r.dx*(L-0.25)+px*side*(Wd-0.12),0.35,r.z+r.dz*(L-0.25)+pz*side*(Wd-0.12),0.15,0.18,2.3,6,C.woodDark,0);
+pcMBCyl(mb,r.x-r.dx*(L-0.2)+px*side*(Wd-0.12),0.1,r.z-r.dz*(L-0.2)+pz*side*(Wd-0.12),0.12,0.15,1.1,6,C.woodDark,0);
+}
+for(const ca of[-1.1,0.2,1.35]){
+for(const dirS of[-1,1]){
+const a0=ca-0.45,s0=dirS*0.82,a1=ca+0.34,s1=0;
+const dl=a1-a0,ds=s1-s0,len=Math.hypot(dl,ds);
+const pxn= -ds/len*0.15,pxn2=ds/len*0.15,psn=dl/len*0.15,psn2= -dl/len*0.15;
+const y0=deckY(a0)+0.045,y1=deckY(a1)+0.045;
+pcMBQuadFacing(mb,
+RP(a0-pxn,s0-psn,y0),RP(a0+pxn,s0+psn,y0),RP(a1+pxn2,s1+psn2,y1),RP(a1-pxn2,s1-psn2,y1),
+0,1,0,C.cream,0.85);
+}
+}
+for(const k of W.rocks){
+pcAddRock(mb,k.x,0.55,k.z,k.r*0.92,C.rock,k.x*0.3);
+pcMBSphere(mb,k.x-k.r*0.2,1.25,k.z-k.r*0.15,k.r*0.42,k.r*0.3,k.r*0.4,6,3,C.rockLight,0,0.4);
+}
+for(const[bx,bz,col]of[[-25.8,17.8,C.red],[25.6,-17.4,C.red],[12,19.2,C.white]]){
+pcMBCyl(mb,bx,0.55,bz,0.34,0.48,0.55,8,col,0);
+pcMBCyl(mb,bx,0.9,bz,0.2,0.26,0.22,8,C.white,0);
+pcMBCyl(mb,bx,1.35,bz,0.04,0.05,0.7,5,C.rockDark,0);
+pcMBBox(mb,bx+0.16,1.58,bz,0.34,0.26,0.04,C.gold,0.3);
+}
+pcMBCyl(mb,35,-0.4,8,2.2,3.6,1.7,10,C.sand,0);
+pcAddRock(mb,35,1.2,8,1.5,C.rock,0.2);
+pcAddPalm(mb,36.2,1.1,7.2,2.0,0.4,0.3,0.7);
+return mb;
+}
+const PC_LIT_VS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec3 aColor;
+layout(location=3) in float aGlow;
+uniform mat4 uProj, uView, uModel;
+uniform vec3 uColor;
+out vec3 vColor; out float vGlow; out vec3 vNormal; out vec3 vWorld;
+void main() {
+vec4 w = uModel * vec4(aPos, 1.0);
+vWorld = w.xyz;
+vNormal = mat3(uModel) * aNormal;
+vColor = aColor * uColor;
+vGlow = aGlow;
+gl_Position = uProj * uView * w;
+}`;
+const PC_LIT_FS=`#version 300 es
+precision highp float;
+in vec3 vColor; in float vGlow; in vec3 vNormal; in vec3 vWorld;
+uniform vec3 uSunDir, uCam, uFogColor;
+uniform float uFogDensity, uTime, uGlowMul;
+out vec4 outColor;
+void main() {
+vec3 n = normalize(vNormal);
+float ndl = max(dot(n, uSunDir), 0.0);
+float hemi = 0.5 + 0.5 * n.y;
+vec3 light = mix(vec3(0.46, 0.52, 0.62), vec3(1.06, 1.0, 0.92), hemi) * (0.55 + 0.55 * ndl);
+vec3 col = vColor * light;
+col += vColor * vGlow * uGlowMul * (0.8 + 0.3 * sin(uTime * 3.4 + vWorld.x * 0.7 + vWorld.z * 0.5));
+float d = length(vWorld - uCam);
+float fog = 1.0 - exp(-pow(d * uFogDensity, 2.0));
+col = mix(col, uFogColor, clamp(fog, 0.0, 0.85));
+outColor = vec4(col, 1.0);
+}`;
+const PC_WATER_VS=`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aXZ;
+uniform mat4 uProj, uView;
+uniform float uTime;
+uniform vec4 uRings[3];
+out vec3 vWorld; out vec3 vNormal; out float vH;
+float waveH(vec2 p) {
+float t = uTime;
+float h = 0.28 * sin(p.x * 0.32 + t * 1.35) + 0.22 * sin(p.y * 0.41 - t * 1.1)
++ 0.14 * sin((p.x + p.y) * 0.55 + t * 1.9) + 0.05 * sin(p.x * 0.9 - p.y * 0.7 + t * 2.6);
+for (int i = 0; i < 3; i++) {
+vec4 r = uRings[i];
+if (r.w > 0.001) {
+float d = distance(p, r.xy) - r.z;
+h += r.w * exp(-d * d * 0.3) * cos(d * 2.2);
+}
+}
+return h;
+}
+void main() {
+vec2 p = aXZ;
+float h = waveH(p);
+float e = 0.9;
+float hx = waveH(p + vec2(e, 0.0));
+float hz = waveH(p + vec2(0.0, e));
+vWorld = vec3(p.x, h, p.y);
+vNormal = normalize(vec3(h - hx, e, h - hz));
+vH = h;
+gl_Position = uProj * uView * vec4(vWorld, 1.0);
+}`;
+const PC_WATER_FS=`#version 300 es
+precision highp float;
+in vec3 vWorld; in vec3 vNormal; in float vH;
+uniform vec3 uCam, uSunDir, uFogColor, uSkyTop, uSkyHor;
+uniform float uTime, uFogDensity;
+uniform vec4 uShore[4];
+uniform vec4 uRings[3];
+out vec4 outColor;
+void main() {
+vec3 n = normalize(vNormal);
+vec3 viewDir = normalize(uCam - vWorld);
+float fres = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+float crest = smoothstep(-0.35, 0.55, vH);
+vec3 deep = vec3(0.035, 0.40, 0.55);
+vec3 mid = vec3(0.06, 0.62, 0.69);
+vec3 shallow = vec3(0.22, 0.82, 0.79);
+vec3 col = mix(deep, mid, 0.35 + 0.45 * crest);
+float shore = 0.0, foam = 0.0;
+for (int i = 0; i < 4; i++) {
+vec4 s = uShore[i];
+if (s.w > 0.01) {
+float d = distance(vWorld.xz, s.xy);
+shore = max(shore, (1.0 - smoothstep(s.z - 0.4, s.z + 3.4, d)) * s.w);
+float edge = abs(d - s.z - 0.2 + 0.28 * sin(uTime * 1.8 + vWorld.x * 1.3 + vWorld.z * 1.1));
+foam = max(foam, (1.0 - smoothstep(0.0, 0.72, edge)) * s.w);
+}
+}
+col = mix(col, shallow, clamp(shore, 0.0, 1.0) * 0.72);
+col = mix(col, mix(uSkyHor, uSkyTop, 0.35), fres * 0.42);
+vec3 hvec = normalize(uSunDir + viewDir);
+float spec = pow(max(dot(n, hvec), 0.0), 110.0);
+float sp1 = sin(vWorld.x * 6.7 + uTime * 2.3) * sin(vWorld.z * 5.9 - uTime * 1.9);
+float sp2 = sin(vWorld.x * 11.3 - vWorld.z * 8.1 + uTime * 3.1);
+float glint = smoothstep(0.74, 0.96, sp1 * sp2) * (0.3 + 0.7 * crest);
+col += vec3(1.0, 0.96, 0.82) * (spec * 0.85 + glint * 0.5);
+float capN = sin(vWorld.x * 1.9 + uTime * 1.5 + 1.3 * sin(vWorld.z * 0.9)) * sin(vWorld.z * 2.3 - uTime * 1.2 + 1.1 * sin(vWorld.x * 0.8));
+float cap = smoothstep(0.5, 0.82, vH * 0.9 + 0.24 * capN);
+foam = max(foam, cap * 0.58);
+for (int i = 0; i < 3; i++) {
+vec4 r = uRings[i];
+if (r.w > 0.001) {
+float d = distance(vWorld.xz, r.xy);
+float streak = 0.72 + 0.28 * sin(vWorld.x * 3.1 + vWorld.z * 2.7 + uTime * 2.0);
+foam = max(foam, (1.0 - smoothstep(0.0, 0.95, abs(d - r.z))) * clamp(r.w, 0.0, 1.0) * 0.72 * streak);
+foam = max(foam, (1.0 - smoothstep(0.0, 0.42, abs(d - r.z + 0.85))) * clamp(r.w * 0.5, 0.0, 0.6) * streak);
+}
+}
+col = mix(col, vec3(0.96, 1.0, 1.0), clamp(foam, 0.0, 0.92));
+float dist = length(vWorld - uCam);
+float fog = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+col = mix(col, uFogColor, clamp(fog, 0.0, 0.92));
+outColor = vec4(col, 1.0);
+}`;
+const PC_SKY_VS=`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+out vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.999, 1.0); }`;
+const PC_SKY_FS=`#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform float uAspect;
+out vec4 outColor;
+void main() {
+float y = clamp(vUv.y, 0.0, 1.0);
+vec3 top = vec3(0.24, 0.58, 0.90);
+vec3 mid = vec3(0.54, 0.81, 0.96);
+vec3 hor = vec3(0.88, 0.96, 0.99);
+vec3 col = mix(hor, mid, smoothstep(0.0, 0.4, y));
+col = mix(col, top, smoothstep(0.36, 1.0, y));
+vec2 sp = vec2(0.24 * uAspect, 0.74);
+float d = distance(vec2(vUv.x * uAspect, vUv.y), sp);
+col += vec3(1.0, 0.9, 0.7) * (1.0 - smoothstep(0.0, 0.5, d)) * 0.3;
+outColor = vec4(col, 1.0);
+}`;
+const PC_PART_VS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aCenter;
+layout(location=1) in vec2 aCorner;
+layout(location=2) in vec4 aColor;
+layout(location=3) in float aSize;
+uniform mat4 uProj, uView;
+out vec2 vUv; out vec4 vColor;
+void main() {
+vec3 right = vec3(uView[0][0], uView[1][0], uView[2][0]);
+vec3 up = vec3(uView[0][1], uView[1][1], uView[2][1]);
+vec3 w = aCenter + (right * aCorner.x + up * aCorner.y) * aSize;
+vUv = aCorner; vColor = aColor;
+gl_Position = uProj * uView * vec4(w, 1.0);
+}`;
+const PC_PART_FS=`#version 300 es
+precision highp float;
+in vec2 vUv; in vec4 vColor;
+out vec4 outColor;
+void main() {
+float a = smoothstep(1.0, 0.2, length(vUv));
+outColor = vec4(vColor.rgb, vColor.a * a);
+}`;
+function pcCompile(gl,type,src){
+const sh=gl.createShader(type);
+gl.shaderSource(sh,src);
+gl.compileShader(sh);
+if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error('shader: '+gl.getShaderInfoLog(sh));
+return sh;
+}
+function pcLink(gl,vsSrc,fsSrc){
+const p=gl.createProgram();
+gl.attachShader(p,pcCompile(gl,gl.VERTEX_SHADER,vsSrc));
+gl.attachShader(p,pcCompile(gl,gl.FRAGMENT_SHADER,fsSrc));
+gl.linkProgram(p);
+if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('link: '+gl.getProgramInfoLog(p));
+return p;
+}
+const PC_MAX_PARTICLES=340;
+const PC_STACK_SLOTS=[
+[-0.27,0.81,-1.92],[0.27,0.81,-1.92],[-0.27,0.81,-1.44],[0.27,0.81,-1.44],
+[-0.27,1.29,-1.92],[0.27,1.29,-1.92],[-0.27,1.29,-1.44],[0.27,1.29,-1.44],
+[-0.27,1.77,-1.92],[0.27,1.77,-1.92],[0,1.77,-1.44],
+];
+const PC_CRATE_TINT={
+yellow:[0.98,0.78,0.2],bonus:[0.93,0.3,0.24],jump:[1.0,0.8,0.26],
+};
+const PC_SHORE=new Float32Array([
+18,-11,6.5,1.0,
+-22.6,-21.1,2.7,0.8,
+-15.4,-21.1,2.9,0.8,
+-20.0,-26.5,3.0,0.35,
+]);
+function pcCreateRenderer(gl,canvas,art,animSeed){
+const R={
+gl,canvas,W:1,H:1,dpr:1,tris:0,art:art==='bob'?'bob':'classic',animT:0,animSeed:animSeed||20270101,artI:-1,artStart:0,artEnd:0,artGap:0,artDur:1,artPause:0,artAmp:1,artWave:0,artCycles:1,bobAnim:null,
+mView:new Float32Array(16),mProj:new Float32Array(16),mIdent:new Float32Array(16),
+mBoat:new Float32Array(16),mTmp:new Float32Array(16),mTmp2:new Float32Array(16),
+rings:new Float32Array(12),shore:PC_SHORE,
+camX:0,camY:12,camZ:22,camTX:0,camTY:1,camTZ:0,camReady:false,
+particles:new Array(PC_MAX_PARTICLES),pCount:0,pCursor:0,
+pData:new Float32Array(PC_MAX_PARTICLES*6*10),
+prng:1234567,
+seenPickup:0,seenBank:0,seenSplash:0,lastTime:0,
+wakeAcc:0,sparkAcc:0,frame:0,
+};
+pcMatIdent(R.mIdent);
+for(let i=0;i<PC_MAX_PARTICLES;i++)R.particles[i]={life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,s0:1,grow:0,r:1,g:1,b:1,a:1,grav:0,drag:0};
+pcInitRenderer(R);
+return R;
+}
+function pcInitRenderer(R){
+const gl=R.gl;
+R.progLit=pcLink(gl,PC_LIT_VS,PC_LIT_FS);
+R.progWater=pcLink(gl,PC_WATER_VS,PC_WATER_FS);
+R.progSky=pcLink(gl,PC_SKY_VS,PC_SKY_FS);
+R.progPart=pcLink(gl,PC_PART_VS,PC_PART_FS);
+const U=(p,names)=>{const o={};for(const n of names)o[n]=gl.getUniformLocation(p,n);return o;};
+R.uLit=U(R.progLit,['uProj','uView','uModel','uColor','uSunDir','uCam','uFogColor','uFogDensity','uTime','uGlowMul']);
+R.uWater=U(R.progWater,['uProj','uView','uTime','uRings','uCam','uSunDir','uFogColor','uSkyTop','uSkyHor','uFogDensity','uShore']);
+R.uSky=U(R.progSky,['uAspect']);
+R.uPart=U(R.progPart,['uProj','uView']);
+const mk=(mb)=>{
+const data=mb.d instanceof Float32Array?mb.d:pcMBToArray(mb);
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);
+gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,24);
+gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,1,gl.FLOAT,false,40,36);
+gl.bindVertexArray(null);
+return{vao,buf,count:data.length/10,tris:data.length/30};
+};
+const world=R.art==='bob'?pcBuildBobWorldMesh():pcBuildWorldMesh();
+const boat=R.art==='bob'?pcBuildBobBoatMesh():pcBuildBoatMesh();
+const orca=R.art==='bob'?pcBuildBobOrcaMesh():pcBuildOrcaMesh();
+const crate=R.art==='bob'?pcBuildBobCrateMesh():pcBuildCrateMesh();
+R.meshWorld=mk(world);
+R.meshBoat=mk(boat);
+if(boat.anim){R.bobAnim=boat.anim;R.bobAnim.buf=R.meshBoat.buf;}
+R.meshOrca=mk(orca);
+R.meshCrate=mk(crate);
+R.meshDiamond=mk((()=>{const mb=pcMB();pcMBDiamond(mb,0.62,0.95,[1,1,1],1.2);return mb;})());
+R.meshRing=mk(pcMBRing(0.78,1.0,48));
+R.meshRingThin=mk(pcMBRing(0.94,1.0,44));
+R.tris=R.meshWorld.tris+R.meshBoat.tris+R.meshOrca.tris+R.meshCrate.tris+R.meshDiamond.tris+R.meshRing.tris+R.meshRingThin.tris;
+const NX=52,NZ=44,X0= -50,X1=50,Z0= -44,Z1=44;
+const wv=new Float32Array((NX+1)*(NZ+1)*2);
+for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){
+const k=(j*(NX+1)+i)*2;
+wv[k]=X0+(X1-X0)*(i/NX);wv[k+1]=Z0+(Z1-Z0)*(j/NZ);
+}
+const wi=new Uint16Array(NX*NZ*6);
+let q=0;
+for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){
+const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;
+wi[q++]=a;wi[q++]=c;wi[q++]=b;wi[q++]=b;wi[q++]=c;wi[q++]=d;
+}
+R.waterVao=gl.createVertexArray();gl.bindVertexArray(R.waterVao);
+R.waterBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,R.waterBuf);gl.bufferData(gl.ARRAY_BUFFER,wv,gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
+R.waterIdx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,R.waterIdx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,wi,gl.STATIC_DRAW);
+R.waterCount=wi.length;
+R.tris+=NX*NZ*2;
+R.skyVao=gl.createVertexArray();gl.bindVertexArray(R.skyVao);
+R.skyBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,R.skyBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);
+R.partVao=gl.createVertexArray();gl.bindVertexArray(R.partVao);
+R.partBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,R.partBuf);
+gl.bufferData(gl.ARRAY_BUFFER,R.pData.byteLength,gl.DYNAMIC_DRAW);
+const ps=40;
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,ps,0);
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,ps,12);
+gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,ps,20);
+gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,1,gl.FLOAT,false,ps,36);
+gl.bindVertexArray(null);
+R.tris+=0;
+R.pCount=0;
+for(let i=0;i<PC_MAX_PARTICLES;i++)R.particles[i].life=0;
+R.ready=true;
+}
+function pcResizeRenderer(R,w,h,dpr){
+R.W=Math.max(1,w);R.H=Math.max(1,h);R.dpr=dpr;
+R.canvas.width=R.W;R.canvas.height=R.H;
+const gl=R.gl;
+gl.viewport(0,0,R.W,R.H);
+}
+function pcResetVisual(R,sim){
+R.camReady=false;
+R.seenPickup=0;R.seenBank=0;R.seenSplash=0;
+R.lastTime=sim.time;
+R.wakeAcc=0;R.sparkAcc=0;
+for(let i=0;i<PC_MAX_PARTICLES;i++)R.particles[i].life=0;
+R.pCount=0;
+}
+function pcRand(R){
+R.prng=(R.prng*1664525+1013904223)>>>0;
+return R.prng/4294967296;
+}
+function pcSpawnParticle(R,x,y,z,vx,vy,vz,life,s0,grow,r,g,b,a,grav,drag){
+const p=R.particles[R.pCursor];
+R.pCursor=(R.pCursor+1)%PC_MAX_PARTICLES;
+p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;
+p.life=life;p.max=life;p.s0=s0;p.grow=grow;
+p.r=r;p.g=g;p.b=b;p.a=a;p.grav=grav;p.drag=drag||0;
+}
+function pcBurst(R,x,y,z,n,speed,up,life,s0,grow,r,g,b,a,grav){
+for(let i=0;i<n;i++){
+const ang=pcRand(R)*Math.PI*2,sp=speed*(0.35+pcRand(R)*0.65);
+pcSpawnParticle(R,x+Math.cos(ang)*0.3,y+pcRand(R)*0.2,z+Math.sin(ang)*0.3,
+Math.cos(ang)*sp,up*(0.5+pcRand(R)*0.7),Math.sin(ang)*sp,
+life*(0.6+pcRand(R)*0.6),s0*(0.7+pcRand(R)*0.6),grow,r,g,b,a,grav,1.2);
+}
+}
+function pcConsumeEvents(R,sim){
+for(const e of sim.pickupEvents){
+if(e.id<=R.seenPickup)continue;
+R.seenPickup=e.id;
+const tint=PC_CRATE_TINT[e.kind]||PC_CRATE_TINT.yellow;
+pcBurst(R,e.x,1.0,e.z,14,2.6,4.2,0.7,0.25,0.18,tint[0],tint[1],tint[2],0.95,6);
+pcBurst(R,e.x,0.8,e.z,7,1.8,3.0,0.6,0.24,0.2,1,1,1,0.85,5);
+}
+for(const e of sim.bankEvents){
+if(e.id<=R.seenBank)continue;
+R.seenBank=e.id;
+const W=PC_WORLD;
+for(let i=0;i<34;i++){
+const ang=pcRand(R)*Math.PI*2,rr=pcRand(R)*W.bank.r;
+pcSpawnParticle(R,W.bank.x+Math.cos(ang)*rr,0.8,W.bank.z+Math.sin(ang)*rr,
+Math.cos(ang)*1.4,5.5+pcRand(R)*4.5,Math.sin(ang)*1.4,
+0.9+pcRand(R)*0.5,0.34,0.1,i%3?1.0:0.45,i%3?0.86:0.95,i%3?0.3:1.0,1,7,0.6);
+}
+pcBurst(R,W.bank.x,0.6,W.bank.z,20,4.2,3.4,0.8,0.42,0.6,0.85,0.98,1.0,0.85,3);
+}
+for(const e of sim.splashEvents){
+if(e.id<=R.seenSplash)continue;
+R.seenSplash=e.id;
+const wy=pcWaterHeight(e.x,e.z,sim.time);
+if(e.kind==='orca'){
+pcBurst(R,e.x,wy+0.2,e.z,30,5.5,6.5,1.0,0.42,0.7,1,1,1,0.95,8);
+pcBurst(R,e.x,wy+0.2,e.z,16,3.0,5.0,1.1,0.5,0.8,0.75,0.95,1.0,0.8,6);
+}else if(e.kind==='land'){
+pcBurst(R,e.x,wy+0.15,e.z,26,5.2,5.6,0.85,0.4,0.65,1,1,1,0.95,8);
+pcBurst(R,e.x,wy+0.15,e.z,10,3.2,3.6,0.9,0.5,0.8,0.8,0.96,1.0,0.8,5);
+}else if(e.kind==='launch'){
+pcBurst(R,e.x,wy+0.4,e.z,12,2.6,3.2,0.6,0.34,0.5,1,1,1,0.9,6);
+}else if(e.kind==='waveBoat'){
+pcBurst(R,e.x,wy+0.3,e.z,20,4.0,4.6,0.8,0.4,0.6,0.92,0.99,1.0,0.9,7);
+}else if(e.kind==='bank'){
+pcBurst(R,e.x,wy+0.5,e.z,16,3.4,5.0,0.8,0.34,0.4,1.0,0.86,0.32,0.95,6);
+}else if(e.kind==='telegraph'){
+pcBurst(R,e.x,wy+0.15,e.z,10,1.8,1.6,0.7,0.3,0.5,0.6,0.95,1.0,0.75,2);
+}
+}
+}
+function pcSpawnWake(R,sim,dt){
+const b=sim.boat,W=PC_WORLD;
+if(sim.status!=='running'||dt<=0)return;
+const spd=Math.abs(b.speed);
+if(!b.air&& !b.onRamp&&spd>1.0){
+R.wakeAcc+=dt*spd*2.1;
+const fx=Math.sin(b.heading),fz=Math.cos(b.heading);
+const rx=Math.cos(b.heading),rz= -Math.sin(b.heading);
+while(R.wakeAcc>=1){
+R.wakeAcc-=1;
+const side=(pcRand(R)-0.5)*1.5;
+const bx=b.x-fx*(1.9+pcRand(R)*0.5)+rx*side;
+const bz=b.z-fz*(1.9+pcRand(R)*0.5)+rz*side;
+const wy=pcWaterHeight(bx,bz,sim.time);
+const boost=sim.boost.active?1.35:1;
+pcSpawnParticle(R,bx,wy+0.14,bz,-fx*0.8+rx*side*0.8,0.25,-fz*0.8+rz*side*0.8,
+0.7+pcRand(R)*0.35,0.22*boost,0.36,1,1,1,0.46,0,1.5);
+}
+if(sim.boost.active){
+R.sparkAcc+=dt*26;
+while(R.sparkAcc>=1){
+R.sparkAcc-=1;
+const side=(pcRand(R)-0.5)*1.5;
+const bx=b.x+fx*2.1+rx*side,bz=b.z+fz*2.1+rz*side;
+const wy=pcWaterHeight(bx,bz,sim.time);
+pcSpawnParticle(R,bx,wy+0.3,bz,fx*1.2+(pcRand(R)-0.5)*1.4,2.2+pcRand(R)*1.4,fz*1.2+(pcRand(R)-0.5)*1.4,
+0.5,0.26,0.35,1,1,1,0.85,7,0.5);
+}
+}
+}else{R.wakeAcc=0;R.sparkAcc=0;}
+if(!b.air&&spd<=1.0){
+R.sparkAcc+=dt*3;
+while(R.sparkAcc>=1){
+R.sparkAcc-=1;
+const ang=pcRand(R)*Math.PI*2;
+const bx=b.x+Math.cos(ang)*1.7,bz=b.z+Math.sin(ang)*1.1;
+pcSpawnParticle(R,bx,pcWaterHeight(bx,bz,sim.time)+0.12,bz,Math.cos(ang)*0.3,0.1,Math.sin(ang)*0.3,
+0.7,0.26,0.5,1,1,1,0.45,0,1);
+}
+}
+void W;
+}
+function pcUpdateParticles(R,dt){
+const P=R.particles;
+for(let i=0;i<PC_MAX_PARTICLES;i++){
+const p=P[i];
+if(p.life<=0)continue;
+p.life-=dt;
+if(p.life<=0){p.life=0;continue;}
+p.vy-=p.grav*dt;
+if(p.drag>0){const d=Math.exp(-p.drag*dt);p.vx*=d;p.vz*=d;}
+p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+if(p.y< -0.2&&p.grav>0){p.life=0;}
+}
+const d=R.pData;
+let off=0,count=0;
+const corners=[-1,-1,1,-1,1,1,-1,-1,1,1,-1,1];
+for(let i=0;i<PC_MAX_PARTICLES;i++){
+const p=P[i];
+if(p.life<=0)continue;
+const k=p.life/p.max;
+const size=p.s0+p.grow*(1-k);
+const alpha=p.a*Math.min(1,k*2.2)*(0.35+0.65*k);
+for(let c=0;c<6;c++){
+d[off++]=p.x;d[off++]=p.y;d[off++]=p.z;
+d[off++]=corners[c*2];d[off++]=corners[c*2+1];
+d[off++]=p.r;d[off++]=p.g;d[off++]=p.b;d[off++]=alpha;
+d[off++]=size;
+}
+count++;
+}
+R.pCount=count;
+}
+function pcUpdateCamera(R,sim,dt,snap){
+const b=sim.boat,W=PC_WORLD;
+const fx=Math.sin(b.heading),fz=Math.cos(b.heading);
+const aspect=R.W/R.H;
+let dist=13.4,height=7.8,ahead=3.0,tyOff=2.4,fov=50*Math.PI/180;
+if(aspect<0.85){dist=15.0;height=10.0;ahead=2.8;tyOff=2.8;fov=60*Math.PI/180;}
+else if(aspect<1.25){dist=14.2;height=9.6;ahead=2.7;tyOff=2.4;fov=53*Math.PI/180;}
+else if(aspect>2.0){dist=13.4;height=7.4;ahead=3.2;tyOff=2.5;fov=52*Math.PI/180;}
+let dx=b.x-fx*dist,dz=b.z-fz*dist;
+dx=pcClamp(dx,-33,33);dz=pcClamp(dz,-30,30);
+let dy=b.y+height;
+const wy=pcWaterHeight(dx,dz,sim.time);
+if(dy<wy+2.6)dy=wy+2.6;
+const tx=b.x+fx*ahead,tz=b.z+fz*ahead,ty=b.y+tyOff;
+if(!R.camReady||snap){
+R.camX=dx;R.camY=dy;R.camZ=dz;R.camTX=tx;R.camTY=ty;R.camTZ=tz;R.camReady=true;
+}else{
+const k=1-Math.exp(-4.4*dt);
+R.camX+=(dx-R.camX)*k;R.camY+=(dy-R.camY)*k;R.camZ+=(dz-R.camZ)*k;
+R.camTX+=(tx-R.camTX)*k;R.camTY+=(ty-R.camTY)*k;R.camTZ+=(tz-R.camTZ)*k;
+}
+const cwy=pcWaterHeight(R.camX,R.camZ,sim.time);
+if(R.camY<cwy+2.4)R.camY=cwy+2.4;
+R.fov=fov;
+void W;
+}
+function pcDrawMesh(R,mesh,model,cr,cg,cb,glowMul){
+const gl=R.gl,u=R.uLit;
+gl.bindVertexArray(mesh.vao);
+gl.uniformMatrix4fv(u.uModel,false,model);
+gl.uniform3f(u.uColor,cr,cg,cb);
+gl.uniform1f(u.uGlowMul,glowMul===undefined?1:glowMul);
+gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+}
+function pcDrawRing(R,x,y,z,radius,cr,cg,cb,glow,thin){
+pcMatCompose(R.mTmp,x,y,z,0,0,0,radius,1,radius);
+pcDrawMesh(R,thin?R.meshRingThin:R.meshRing,R.mTmp,cr,cg,cb,glow);
+}
+function pcDrawFrame(R,sim,dt){
+const gl=R.gl,W=PC_WORLD,O=W.orca,b=sim.boat,time=sim.time;
+if(!R.ready||gl.isContextLost())return;
+dt=Math.max(0,Math.min(0.05,dt||0));
+R.animT=(R.animT||0)+dt;
+R.frame++;
+if(sim.time<R.lastTime-0.5)pcResetVisual(R,sim);
+R.lastTime=sim.time;
+const snapCam= !R.camReady||R.frame<3;
+pcUpdateCamera(R,sim,dt,snapCam);
+pcMatPerspective(R.mProj,R.fov,R.W/R.H,0.3,230);
+pcMatLookAt(R.mView,R.camX,R.camY,R.camZ,R.camTX,R.camTY,R.camTZ);
+pcConsumeEvents(R,sim);
+pcSpawnWake(R,sim,dt);
+pcUpdateParticles(R,dt);
+const sunX=0.42,sunY=0.8,sunZ=0.42;
+const sunL=Math.hypot(sunX,sunY,sunZ);
+const sdx=sunX/sunL,sdy=sunY/sunL,sdz=sunZ/sunL;
+const fogR=0.80,fogG=0.91,fogB=0.96;
+gl.viewport(0,0,R.W,R.H);
+gl.clearColor(fogR,fogG,fogB,1);
+gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+gl.enable(gl.DEPTH_TEST);
+gl.depthFunc(gl.LEQUAL);
+gl.enable(gl.CULL_FACE);
+gl.cullFace(gl.BACK);
+gl.disable(gl.BLEND);
+gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);
+gl.useProgram(R.progSky);
+gl.uniform1f(R.uSky.uAspect,R.W/R.H);
+gl.bindVertexArray(R.skyVao);
+gl.drawArrays(gl.TRIANGLES,0,3);
+gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.enable(gl.CULL_FACE);
+gl.useProgram(R.progLit);
+const u=R.uLit;
+gl.uniformMatrix4fv(u.uProj,false,R.mProj);
+gl.uniformMatrix4fv(u.uView,false,R.mView);
+gl.uniform3f(u.uSunDir,sdx,sdy,sdz);
+gl.uniform3f(u.uCam,R.camX,R.camY,R.camZ);
+gl.uniform3f(u.uFogColor,fogR,fogG,fogB);
+gl.uniform1f(u.uFogDensity,0.0072);
+gl.uniform1f(u.uTime,time);
+pcDrawMesh(R,R.meshWorld,R.mIdent,1,1,1,1);
+pcUpdateBobAnim(R);
+pcMatCompose(R.mBoat,b.x,b.y,b.z,b.heading,b.pitch,b.roll,1,1,1);
+pcDrawMesh(R,R.meshBoat,R.mBoat,1,1,1,1);
+const nCarried=sim.carried.length;
+for(let i=0;i<nCarried&&i<PC_STACK_SLOTS.length;i++){
+const slot=PC_STACK_SLOTS[i];
+const c=sim.crates[sim.carried[i]];
+const tint=PC_CRATE_TINT[c.kind]||PC_CRATE_TINT.yellow;
+pcMatCompose(R.mTmp,slot[0],slot[1],slot[2],0,0,0,0.32,0.32,0.32);
+pcMatMul(R.mTmp2,R.mBoat,R.mTmp);
+pcDrawMesh(R,R.meshCrate,R.mTmp2,tint[0],tint[1],tint[2],1.4);
+}
+for(let i=0;i<sim.crates.length;i++){
+const c=sim.crates[i];
+if(c.collected)continue;
+const tint=PC_CRATE_TINT[c.kind]||PC_CRATE_TINT.yellow;
+if(c.air){
+const wy=pcWaterHeight(c.x,c.z,time);
+const bob=Math.sin(time*2.2+c.id)*0.2;
+pcMatCompose(R.mTmp,c.x,c.y+wy*0.5+bob,c.z,time*1.5,0.18,0.12,0.84,0.84,0.84);
+pcDrawMesh(R,R.meshCrate,R.mTmp,tint[0],tint[1],tint[2],2.6);
+}else{
+const wy=pcWaterHeight(c.x,c.z,time);
+const tilt=Math.sin(time*1.6+c.id*1.3)*0.1;
+pcMatCompose(R.mTmp,c.x,wy+0.42+Math.sin(time*2.0+c.id)*0.07,c.z,time*0.35+c.id,tilt,Math.cos(time*1.4+c.id)*0.08,0.9,0.9,0.9);
+pcDrawMesh(R,R.meshCrate,R.mTmp,tint[0],tint[1],tint[2],c.kind==='bonus'?1.9:1.15);
+}
+}
+const oa=sim.orcaActive;
+if(oa&&time>=oa.surfaceAt&&time<=oa.surfaceAt+O.leapTime){
+const p=pcClamp((time-oa.surfaceAt)/O.leapTime,0,1);
+const yOff= -3.3+5.8*(1-(2*p-1)*(2*p-1));
+const yaw=Math.atan2(b.x-oa.x,b.z-oa.z);
+const pitch=Math.cos(p*Math.PI)*0.85;
+const roll=Math.sin(p*Math.PI*2)*0.12;
+const wy=pcWaterHeight(oa.x,oa.z,time);
+pcMatCompose(R.mTmp,oa.x,wy+yOff,oa.z,yaw,pitch,roll,1.25,1.25,1.25);
+pcDrawMesh(R,R.meshOrca,R.mTmp,1,1,1,1);
+}
+const rings=R.rings;
+rings.fill(0);
+let ri=0;
+for(let i=0;i<sim.orcaEvents.length&&ri<3;i++){
+const e=sim.orcaEvents[i];
+if(time>=e.surfaceAt&&time<e.fadeAt){
+const age=time-e.surfaceAt;
+const fade=1-age/O.waveLife;
+const rad=Math.min(O.waveMaxRadius,age*O.waveSpeed);
+rings[ri*4]=e.x;rings[ri*4+1]=e.z;rings[ri*4+2]=rad;rings[ri*4+3]=0.95*fade;
+ri++;
+}
+}
+gl.useProgram(R.progWater);
+const uw=R.uWater;
+gl.uniformMatrix4fv(uw.uProj,false,R.mProj);
+gl.uniformMatrix4fv(uw.uView,false,R.mView);
+gl.uniform1f(uw.uTime,time);
+gl.uniform4fv(uw.uRings,rings);
+gl.uniform3f(uw.uCam,R.camX,R.camY,R.camZ);
+gl.uniform3f(uw.uSunDir,sdx,sdy,sdz);
+gl.uniform3f(uw.uFogColor,fogR,fogG,fogB);
+gl.uniform3f(uw.uSkyTop,0.24,0.58,0.90);
+gl.uniform3f(uw.uSkyHor,0.88,0.96,0.99);
+gl.uniform1f(uw.uFogDensity,0.0072);
+gl.uniform4fv(uw.uShore,R.shore);
+gl.bindVertexArray(R.waterVao);
+gl.drawElements(gl.TRIANGLES,R.waterCount,gl.UNSIGNED_SHORT,0);
+gl.useProgram(R.progLit);
+gl.uniformMatrix4fv(u.uProj,false,R.mProj);
+gl.uniformMatrix4fv(u.uView,false,R.mView);
+gl.uniform3f(u.uSunDir,sdx,sdy,sdz);
+gl.uniform3f(u.uCam,R.camX,R.camY,R.camZ);
+gl.uniform3f(u.uFogColor,fogR,fogG,fogB);
+gl.uniform1f(u.uFogDensity,0.0072);
+gl.uniform1f(u.uTime,time);
+const bank=W.bank;
+const carrying=sim.carried.length>0;
+const pulse=0.5+0.5*Math.sin(time*(carrying?6.0:3.2));
+const bankWy=pcWaterHeight(bank.x,bank.z,time);
+const bankY=bankWy+0.82;
+pcDrawRing(R,bank.x,bankY,bank.z,bank.r,0.26,0.9,1.0,(1.25+0.55*pulse)*(carrying?1.3:0.95),false);
+pcDrawRing(R,bank.x,bankY+0.03,bank.z,bank.r*0.88,0.88,1.0,1.0,0.8+0.5*(1-pulse),true);
+pcDrawRing(R,bank.x,bankY+0.02,bank.z,bank.r*0.55,0.3,0.9,1.0,0.5+0.3*pulse,true);
+for(let i=0;i<4;i++){
+const a=time*0.75+i*Math.PI/2;
+const ox=bank.x+Math.cos(a)*bank.r,oz=bank.z+Math.sin(a)*bank.r;
+const oy=pcWaterHeight(ox,oz,time)+1.25+Math.sin(time*2.2+i*1.7)*0.22;
+pcMatCompose(R.mTmp,ox,oy,oz,time*1.4+i,0,0,0.3,0.3,0.3);
+pcDrawMesh(R,R.meshDiamond,R.mTmp,1.0,0.84,0.32,1.7);
+}
+{
+const wy=pcWaterHeight(bank.x,bank.z,time);
+pcMatCompose(R.mTmp,bank.x,wy+2.6+Math.sin(time*2.0)*0.22,bank.z,time*1.2,0,0,carrying?0.62:0.44,carrying?0.62:0.44,carrying?0.62:0.44);
+pcDrawMesh(R,R.meshDiamond,R.mTmp,carrying?1.0:0.42,carrying?0.86:0.94,carrying?0.34:1.0,1.9);
+}
+const jc=sim.crates[10];
+if(jc&& !jc.collected){
+const jr=1.8+0.18*Math.sin(time*3.1);
+pcDrawRing(R,jc.x,pcWaterHeight(jc.x,jc.z,time)+0.72,jc.z,jr,1.0,0.8,0.3,1.15+0.4*Math.sin(time*3.1),false);
+}
+for(let i=0;i<sim.orcaEvents.length;i++){
+const e=sim.orcaEvents[i];
+if(time>=e.telegraphAt&&time<e.surfaceAt){
+const age=time-e.telegraphAt;
+const remain=e.surfaceAt-time;
+const wy=pcWaterHeight(e.x,e.z,time);
+const hot=remain<1.0;
+const cr=hot?1.0:0.45,cg=hot?0.78:0.95,cb=hot?0.3:1.0;
+const dy=wy+0.78;
+pcDrawRing(R,e.x,dy,e.z,2.0+0.25*Math.sin(time*7),cr,cg,cb,1.35,false);
+for(let k=0;k<2;k++){
+const rr=0.8+((age*1.7+k*1.9)%4.0);
+pcDrawRing(R,e.x,dy+0.02,e.z,rr,cr,cg,cb,1.25*(1-rr/5.4),true);
+}
+const my=wy+2.45+Math.sin(time*4.2)*0.25;
+pcMatCompose(R.mTmp,e.x,my,e.z,time*2.2,0,0,0.55,0.55,0.55);
+pcDrawMesh(R,R.meshDiamond,R.mTmp,cr,cg,cb,2.0);
+}
+if(time>=e.surfaceAt&&time<e.fadeAt){
+const age=time-e.surfaceAt;
+const fade=1-age/O.waveLife;
+const rad=Math.min(O.waveMaxRadius,age*O.waveSpeed);
+if(rad>0.3){
+const dy=pcWaterHeight(e.x,e.z,time)+0.78;
+pcDrawRing(R,e.x,dy,e.z,rad,0.82,0.98,1.0,1.25*fade+0.15,true);
+pcDrawRing(R,e.x,dy+0.02,e.z,rad*0.955,0.65,0.94,1.0,0.6*fade,true);
+}
+}
+}
+if(R.pCount>0){
+gl.useProgram(R.progPart);
+gl.uniformMatrix4fv(R.uPart.uProj,false,R.mProj);
+gl.uniformMatrix4fv(R.uPart.uView,false,R.mView);
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+gl.depthMask(false);
+gl.disable(gl.CULL_FACE);
+gl.bindVertexArray(R.partVao);
+gl.bindBuffer(gl.ARRAY_BUFFER,R.partBuf);
+gl.bufferSubData(gl.ARRAY_BUFFER,0,R.pData,0,R.pCount*60);
+gl.drawArrays(gl.TRIANGLES,0,R.pCount*6);
+gl.depthMask(true);
+gl.enable(gl.CULL_FACE);
+gl.disable(gl.BLEND);
+}
+gl.bindVertexArray(null);
+}
+function pcProbePixels(R,sim){
+if(!R.ready||R.gl.isContextLost())return{ok:false,reason:'no-context'};
+pcDrawFrame(R,sim,0);
+const gl=R.gl,w=R.W,h=R.H;
+const buf=new Uint8Array(w*h*4);
+gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+const step=Math.max(1,Math.floor(Math.sqrt((w*h)/6000)));
+let n=0,nonBlank=0,sum=0;
+const buckets=new Set();
+for(let y=0;y<h;y+=step){
+for(let x=0;x<w;x+=step){
+const i=(y*w+x)*4;
+const r=buf[i],g=buf[i+1],b=buf[i+2];
+n++;
+sum+=(r+g+b)/3;
+if(r+g+b>30)nonBlank++;
+buckets.add(((r>>4)<<8)|((g>>4)<<4)|(b>>4));
+}
+}
+return{
+ok:true,width:w,height:h,sampled:n,
+nonBlank:+(nonBlank/n).toFixed(4),
+distinctColors:buckets.size,
+mean:+(sum/n).toFixed(2),
+tris:R.tris,
+};
+}
+function pcUpdateHud(st,els){
+const c=els._cache||(els._cache={});
+const score=st.banked;
+const totalValue=st.totalValue||0;
+const totalCrates=st.totalCrates||st.crates.length;
+const bankedCrates=st.bankedCrates||0;
+const scoreText=score+'/'+totalValue;
+const cargo=st.carried.length;
+const secs=Math.max(0,Math.ceil(st.remaining-1e-6));
+const timer=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+const meter=Math.round(st.boost.meter);
+const cargoLabel=cargo>0?'Unbanked':'Cargo';
+let hint;
+if(st.status==='won')hint='Victory — all '+totalCrates+' crates banked!';
+else if(cargo>0)hint='Unbanked: '+cargo+(cargo===1?' crate':' crates')+' — bank at the ring! · Banked '+bankedCrates+'/'+totalCrates;
+else hint='Banked '+bankedCrates+'/'+totalCrates+' crates · '+score+'/'+totalValue+' pts — bank all '+totalCrates+' to win';
+if(c.score!==scoreText){c.score=scoreText;els.score.textContent=scoreText;}
+if(c.cargo!==cargo){
+c.cargo=cargo;els.cargo.textContent=String(cargo);
+els.cargo.parentNode.classList.toggle('has-cargo',cargo>0);
+if(els.cargoLabel)els.cargoLabel.textContent=cargoLabel;
+}
+if(c.hint!==hint){c.hint=hint;if(els.hint)els.hint.textContent=hint;}
+if(c.timer!==timer){c.timer=timer;els.timer.textContent=timer;els.timer.parentNode.classList.toggle('low',st.remaining<=10.05);}
+if(c.meter!==meter){c.meter=meter;els.boostFill.style.transform='scaleX('+(meter/100).toFixed(3)+')';els.boostBtn.classList.toggle('low',meter<12);els.boostMeter.classList.toggle('low',meter<12);els.boostMeter.classList.toggle('active',st.boost.active);}
+if(c.active!==st.boost.active){c.active=st.boost.active;els.boostBtn.classList.toggle('active',st.boost.active);els.boostMeter.classList.toggle('active',st.boost.active);}
+}
+/*main.mjs*/
+(function(){
+const $=(id)=>document.getElementById(id);
+const root=$('game'),canvas=$('gl');
+const ovStart=$('ov-start'),ovPause=$('ov-pause'),ovEnd=$('ov-end'),ovWin=$('ov-win'),ovGl=$('ov-gl'),ovLost=$('ov-lost');
+const elScore=$('hud-score'),elCargo=$('hud-cargo'),elCargoLabel=$('hud-cargo-label'),elTimer=$('hud-time'),elHint=$('hud-hint');
+const elPause=$('btn-pause'),elBoostFill=$('boost-fill'),elBoostMeter=$('boost-meter'),elBoostBtn=$('btn-boost');
+const elJoy=$('joystick'),elKnob=$('joy-knob'),elSr=$('sr-status');
+const elStart=$('btn-start'),elResume=$('btn-resume'),elRestartPause=$('btn-restart-pause'),elRestart=$('btn-restart'),elReplay=$('btn-replay');
+const elEndScore=$('end-score'),elEndLost=$('end-lost'),elEndCrates=$('end-crates'),elEndLostCount=$('end-lost-count');
+const elEndJumps=$('end-jumps'),elEndOrcas=$('end-orcas');
+const elWinScore=$('win-score'),elWinTime=$('win-time'),elWinCrates=$('win-crates');
+const elWinJumps=$('win-jumps'),elWinOrcas=$('win-orcas'),elWinSeed=$('win-seed');
+const hudEls={score:elScore,cargo:elCargo,cargoLabel:elCargoLabel,hint:elHint,timer:elTimer,boostFill:elBoostFill,boostMeter:elBoostMeter,boostBtn:elBoostBtn};
+const params=new URLSearchParams(location.search);
+const seedParam=params.get('seed');
+const noWebgl=params.get('nowebgl')==='1';
+const artParam=params.get('art')==='classic'?'classic':'bob';
+const animSeed=(Number(params.get('animseed'))>>>0)||20270101;
+const urlSeed=(seedParam!==null&&seedParam!==''&&isFinite(Number(seedParam)))?(Number(seedParam)>>>0):PC_DEFAULT_SEED;
+const sim=pcCreateSim(urlSeed);
+let renderer=null,glOk=false,glLost=false,manual=false,hidden=document.hidden,offscreen=false;
+let rafId=0,lastNow=0,acc=0,autoPausedByLoss=false;
+let finished=false,finishCount=0;
+let renderScale=1,dprCap=2,touchMode=false,frameMs=16.7,adaptFrames=0,warmupFrames=0,lastAdaptAt=0;
+const keys=new Set();
+let joyId=null,jx=0,jy=0,boostHeld=false;
+let srPickup=0,srBank=0,srOrca=0;
+function detectTouch(){
+const coarse= !!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
+return coarse||(navigator.maxTouchPoints||0)>0||window.innerWidth<700||touchMode;
+}
+function setStatus(status){
+root.dataset.status=status;
+if(!glOk)return;
+ovStart.hidden=status!=='ready';
+ovPause.hidden=status!=='paused';
+ovEnd.hidden=status!=='ended';
+ovWin.hidden=status!=='won';
+}
+function setHint(){
+pcUpdateHud(sim,hudEls);
+}
+function formatTime(sec){
+const secs=Math.max(0,Math.ceil(sec-1e-6));
+return Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+}
+function setSeedLabels(){
+$('start-seed').textContent='Seed '+urlSeed+' · 60 seconds';
+$('pause-seed').textContent='Seed '+sim.seed;
+$('end-seed').textContent='Seed '+sim.seed+' · 60-second run';
+}
+function resize(force){
+touchMode=detectTouch();
+root.classList.toggle('touch',touchMode);
+setHint();
+dprCap=touchMode?1.5:2;
+if(!renderer)return;
+const cw=Math.max(1,window.innerWidth),ch=Math.max(1,window.innerHeight);
+const dpr=Math.min(window.devicePixelRatio||1,dprCap);
+const pw=Math.max(1,Math.min(2800,Math.round(cw*dpr*renderScale)));
+const ph=Math.max(1,Math.min(1800,Math.round(ch*dpr*renderScale)));
+if(force||pw!==renderer.W||ph!==renderer.H){
+pcResizeRenderer(renderer,pw,ph,dpr);
+drawOnce(0);
+}
+}
+function drawOnce(dt){
+if(renderer&&glOk&& !glLost)pcDrawFrame(renderer,sim,dt||0);
+pcUpdateHud(sim,hudEls);
+}
+function fillEndOverlay(){
+const sum=pcSummarize(sim);
+elEndScore.textContent=String(sum.finalScore===null?sum.banked:sum.finalScore);
+if(sum.lostCount>0){
+elEndLost.textContent='Unbanked cargo lost at the bell: '+sum.lostCount+(sum.lostCount===1?' crate':' crates')+' ('+sum.lostValue+' pts not counted).';
+elEndLost.classList.add('lost');
+}else{
+elEndLost.textContent=sum.cratesCollected>0?'Every crate you carried was banked. Nice landing!':'No cargo banked this run. Grab a crate and head for the ring!';
+elEndLost.classList.remove('lost');
+}
+elEndCrates.textContent=sum.cratesCollected+' / '+sum.cratesTotal;
+elEndLostCount.textContent=sum.lostCount+(sum.lostCount===1?' crate':' crates');
+elEndJumps.textContent=String(sum.rampJumps);
+elEndOrcas.textContent=String(sum.orcaReached);
+setSeedLabels();
+}
+function fillWinOverlay(){
+const sum=pcSummarize(sim);
+const timeStr=formatTime(sim.remaining);
+elWinScore.textContent=String(sum.finalScore===null?sum.banked:sum.finalScore);
+elWinTime.textContent=timeStr;
+elWinCrates.textContent=sum.bankedCrates+' / '+sum.totalCrates;
+elWinJumps.textContent=String(sum.rampJumps);
+elWinOrcas.textContent=String(sum.orcaReached);
+elWinSeed.textContent='Seed '+sim.seed+' · won with '+timeStr+' left';
+}
+function syncSr(force){
+if(sim.bankEvents.length){
+const last=sim.bankEvents[sim.bankEvents.length-1];
+if(last.id>srBank){
+srBank=last.id;
+elSr.textContent='Banked '+last.value+' points from '+last.count+(last.count===1?' crate.':' crates.');
+return;
+}
+}
+if(sim.pickupEvents.length){
+const last=sim.pickupEvents[sim.pickupEvents.length-1];
+if(last.id>srPickup){
+srPickup=last.id;
+elSr.textContent='Picked up a crate. '+sim.carried.length+' carried, '+sim.banked+' banked.';
+return;
+}
+}
+if(sim.orcaEvents.length){
+const last=sim.orcaEvents[sim.orcaEvents.length-1];
+if(last.id>srOrca){
+srOrca=last.id;
+elSr.textContent='A friendly orca is surfacing. Its wave will rock the boat.';
+return;
+}
+}
+if(force)elSr.textContent=force;
+}
+function resetSrCursors(){srPickup=0;srBank=0;srOrca=0;}
+function focusGame(){
+try{
+if(document.activeElement&&document.activeElement!==document.body&&document.activeElement.blur)document.activeElement.blur();
+root.focus({preventScroll:true});
+}catch(e){}
+}
+function focusEl(el){try{el.focus({preventScroll:true});}catch(e){}}
+function zeroInput(){
+keys.clear();joyId=null;jx=0;jy=0;boostHeld=false;
+elKnob.style.transform='translate(0px, 0px)';
+elBoostBtn.classList.remove('pressed');
+pcSetInput(sim,{x:0,y:0,boost:false});
+}
+function applyInput(){
+if(sim.status!=='running'||manual)return;
+let x=0,y=0;
+if(keys.has('KeyA')||keys.has('ArrowLeft'))x-=1;
+if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;
+if(keys.has('KeyW')||keys.has('ArrowUp'))y+=1;
+if(keys.has('KeyS')||keys.has('ArrowDown'))y-=1;
+pcSetInput(sim,{x:pcClamp(x+jx,-1,1),y:pcClamp(y+jy,-1,1),boost:keys.has('Space')||boostHeld});
+}
+function startRun(seed){
+const sd=(seed===undefined||seed===null|| !isFinite(Number(seed)))?urlSeed:(Number(seed)>>>0);
+pcResetSim(sim,sd);
+sim.status='running';
+finished=false;
+finishCount=0;
+manual=false;
+zeroInput();
+resetSrCursors();
+if(renderer)pcResetVisual(renderer,sim);
+setSeedLabels();
+setStatus('running');
+pcUpdateHud(sim,hudEls);
+focusGame();
+resize(false);
+drawOnce(0);
+startLoop();
+}
+function restartRun(seed){
+startRun(seed===undefined||seed===null?sim.seed:seed);
+}
+function pauseRun(){
+if(sim.status!=='running')return;
+sim.status='paused';
+stopLoop();
+zeroInput();
+setStatus('paused');
+focusEl(elResume);
+}
+function resumeRun(){
+if(sim.status!=='paused')return;
+sim.status='running';
+manual=false;
+setStatus('running');
+focusGame();
+startLoop();
+}
+function togglePause(){
+if(sim.status==='running')pauseRun();
+else if(sim.status==='paused')resumeRun();
+}
+function startLoop(){
+if(rafId||manual||hidden||offscreen||glLost|| !renderer|| !glOk||sim.status!=='running')return;
+lastNow=performance.now();
+acc=0;
+rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+if(rafId)cancelAnimationFrame(rafId);
+rafId=0;
+}
+function finishRun(kind,render){
+if(finished)return;
+finished=true;
+finishCount++;
+stopLoop();
+zeroInput();
+setStatus(kind);
+if(kind==='won')fillWinOverlay();else fillEndOverlay();
+pcUpdateHud(sim,hudEls);
+if(render!==false)drawOnce(0);
+if(kind==='won'){
+const timeStr=formatTime(sim.remaining);
+syncSr('Victory! All '+sim.totalCrates+' crates banked. Final score '+sim.banked+' with '+timeStr+' remaining.');
+focusEl(elReplay);
+}else{
+syncSr('Time is up. Final banked score '+sim.banked+'. Lost cargo '+sim.lostCount+' crates.');
+focusEl(elRestart);
+}
+}
+function onEnded(){finishRun('ended');}
+function onWon(){finishRun('won');}
+function adapt(raw){
+warmupFrames++;
+if(warmupFrames<40)return;
+frameMs+=((raw*1000)-frameMs)*0.08;
+adaptFrames++;
+if(adaptFrames<36)return;
+adaptFrames=0;
+const now=performance.now();
+if(now-lastAdaptAt<1200)return;
+if(frameMs>24&&renderScale>0.56){
+renderScale=Math.max(0.55,+(renderScale-0.15).toFixed(2));
+lastAdaptAt=now;
+resize(true);
+}else if(frameMs<14.5&&renderScale<1){
+renderScale=Math.min(1,+(renderScale+0.1).toFixed(2));
+lastAdaptAt=now;
+resize(true);
+}
+}
+function frame(now){
+rafId=0;
+if(sim.status!=='running'||manual||hidden||offscreen||glLost|| !renderer|| !glOk)return;
+const raw=Math.min(0.1,Math.max(0,(now-lastNow)/1000));
+lastNow=now;
+acc+=raw;
+let steps=0;
+while(acc>=PC_DT&&steps<5&&sim.status==='running'){
+pcStepSim(sim,PC_DT);
+acc-=PC_DT;
+steps++;
+}
+if(acc>PC_DT*5)acc=0;
+pcDrawFrame(renderer,sim,raw);
+pcUpdateHud(sim,hudEls);
+syncSr();
+adapt(raw);
+if(sim.status==='ended'){onEnded();return;}
+if(sim.status==='won'){onWon();return;}
+if(sim.status==='running'&& !manual&& !hidden&& !offscreen&& !glLost)rafId=requestAnimationFrame(frame);
+}
+const GAME_KEYS={KeyW:1,KeyA:1,KeyS:1,KeyD:1,ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,Space:1};
+window.addEventListener('keydown',(e)=>{
+if(e.ctrlKey||e.metaKey||e.altKey)return;
+const st=sim.status;
+if(st==='won'&&(e.code==='Space'||GAME_KEYS[e.code])){e.preventDefault();return;}
+if(st!=='running'&&st!=='paused')return;
+if(e.code==='KeyP'||e.code==='Escape'){
+e.preventDefault();
+if(!e.repeat)togglePause();
+return;
+}
+if(!GAME_KEYS[e.code]||st!=='running')return;
+const ae=document.activeElement;
+if((e.code==='Space'||e.code==='Enter')&&ae&&ae.tagName==='BUTTON')return;
+e.preventDefault();
+if(manual)return;
+if(!keys.has(e.code)){keys.add(e.code);applyInput();}
+});
+window.addEventListener('keyup',(e)=>{
+if(keys.has(e.code)){keys.delete(e.code);applyInput();}
+});
+window.addEventListener('blur',()=>{
+keys.clear();
+if(joyId!==null){joyId=null;jx=0;jy=0;elKnob.style.transform='translate(0px, 0px)';}
+boostHeld=false;
+elBoostBtn.classList.remove('pressed');
+applyInput();
+});
+function updateJoy(e){
+const r=elJoy.getBoundingClientRect();
+const cx=r.left+r.width/2,cy=r.top+r.height/2;
+const max=Math.max(12,r.width/2-8);
+let dx=(e.clientX-cx)/max,dy=(e.clientY-cy)/max;
+const len=Math.hypot(dx,dy);
+if(len>1){dx/=len;dy/=len;}
+const dead=0.12;
+jx=Math.abs(dx)<dead?0:dx;
+jy=Math.abs(dy)<dead?0:-dy;
+elKnob.style.transform='translate('+(dx*max*0.62).toFixed(1)+'px,'+(dy*max*0.62).toFixed(1)+'px)';
+applyInput();
+}
+function endJoy(e){
+if(joyId===null||(e&&e.pointerId!==undefined&&e.pointerId!==joyId))return;
+joyId=null;jx=0;jy=0;
+elKnob.style.transform='translate(0px, 0px)';
+applyInput();
+}
+elJoy.addEventListener('pointerdown',(e)=>{
+touchMode=true;root.classList.add('touch');setHint();
+e.preventDefault();
+if(sim.status!=='running'||manual)return;
+if(joyId!==null)return;
+joyId=e.pointerId;
+try{elJoy.setPointerCapture(e.pointerId);}catch(err){}
+updateJoy(e);
+});
+elJoy.addEventListener('pointermove',(e)=>{
+if(e.pointerId!==joyId)return;
+e.preventDefault();
+updateJoy(e);
+});
+elJoy.addEventListener('pointerup',endJoy);
+elJoy.addEventListener('pointercancel',endJoy);
+elJoy.addEventListener('lostpointercapture',endJoy);
+function endBoost(){
+if(!boostHeld)return;
+boostHeld=false;
+elBoostBtn.classList.remove('pressed');
+applyInput();
+}
+elBoostBtn.addEventListener('pointerdown',(e)=>{
+touchMode=true;root.classList.add('touch');setHint();
+e.preventDefault();
+if(sim.status!=='running'||manual)return;
+try{elBoostBtn.setPointerCapture(e.pointerId);}catch(err){}
+boostHeld=true;
+elBoostBtn.classList.add('pressed');
+applyInput();
+});
+elBoostBtn.addEventListener('pointerup',endBoost);
+elBoostBtn.addEventListener('pointercancel',endBoost);
+elBoostBtn.addEventListener('lostpointercapture',endBoost);
+elBoostBtn.addEventListener('contextmenu',(e)=>e.preventDefault());
+elJoy.addEventListener('contextmenu',(e)=>e.preventDefault());
+canvas.addEventListener('pointerdown',(e)=>{
+if(e.pointerType==='touch'){touchMode=true;root.classList.add('touch');setHint();}
+focusGame();
+});
+elStart.addEventListener('click',()=>startRun());
+elResume.addEventListener('click',()=>resumeRun());
+elRestartPause.addEventListener('click',()=>startRun(sim.seed));
+elRestart.addEventListener('click',()=>startRun(sim.seed));
+elReplay.addEventListener('click',()=>startRun(sim.seed));
+elPause.addEventListener('click',()=>togglePause());
+document.addEventListener('visibilitychange',()=>{
+hidden=document.hidden;
+if(hidden){
+if(sim.status==='running')pauseRun();
+stopLoop();
+}else if(sim.status==='running'&& !manual){
+startLoop();
+}
+});
+if('IntersectionObserver'in window){
+const io=new IntersectionObserver((entries)=>{
+const vis=entries[0]&&entries[0].isIntersecting;
+offscreen= !vis;
+if(offscreen){
+if(sim.status==='running')pauseRun();
+stopLoop();
+}else if(sim.status==='running'&& !manual&& !hidden){
+startLoop();
+}
+},{threshold:0.01});
+io.observe(canvas);
+}
+window.addEventListener('resize',()=>{resize(false);drawOnce(0);});
+window.addEventListener('orientationchange',()=>{setTimeout(()=>{resize(true);drawOnce(0);},120);});
+canvas.addEventListener('webglcontextlost',(e)=>{
+e.preventDefault();
+if(!glOk)return;
+glLost=true;
+autoPausedByLoss=sim.status==='running';
+if(sim.status==='running'){
+sim.status='paused';
+stopLoop();
+zeroInput();
+setStatus('paused');
+}
+ovLost.hidden=false;
+},false);
+canvas.addEventListener('webglcontextrestored',()=>{
+if(!glOk|| !renderer)return;
+try{
+pcInitRenderer(renderer);
+glLost=false;
+ovLost.hidden=true;
+resize(true);
+if(autoPausedByLoss&&sim.status==='paused'){
+autoPausedByLoss=false;
+sim.status='running';
+setStatus('running');
+focusGame();
+startLoop();
+}
+drawOnce(0);
+}catch(err){
+glLost=false;
+ovLost.hidden=true;
+showNoGl();
+}
+},false);
+function showNoGl(){
+glOk=false;
+renderer=null;
+stopLoop();
+root.classList.add('nogl');
+ovGl.hidden=false;
+}
+function getState(){
+const snap=pcSnapshot(sim);
+snap.manual=manual;
+snap.gl=glOk&& !glLost;
+snap.renderScale=renderScale;
+snap.dpr=renderer?renderer.dpr:1;
+snap.canvas=renderer?[renderer.W,renderer.H]:null;
+snap.tris=renderer?renderer.tris:0;
+snap.art=renderer?renderer.art:null;
+snap.animT=renderer? +renderer.animT.toFixed(4):0;
+snap.animSeed=renderer?renderer.animSeed:0;
+snap.loop= !!rafId;
+snap.finished=finished;
+snap.finishCount=finishCount;
+snap.winOverlay= !ovWin.hidden;
+snap.endOverlay= !ovEnd.hidden;
+return snap;
+}
+window.__patchworkCove={
+start(seed){startRun(seed);return getState();},
+pause(){pauseRun();return getState();},
+resume(){resumeRun();return getState();},
+restart(seed){restartRun(seed);return getState();},
+getState,
+setInput(o){pcSetInput(sim,o||{});},
+step(n,opts){
+manual=true;
+stopLoop();
+const count=Math.max(0,Math.floor(Number(n)||0));
+const render= !opts||opts.render!==false;
+if(sim.status==='running'){
+for(let i=0;i<count&&sim.status==='running';i++)pcStepSim(sim,PC_DT);
+}
+if(sim.status==='ended'){
+finishRun('ended',render);
+}else if(sim.status==='won'){
+finishRun('won',render);
+}else{
+if(render)drawOnce(0);
+pcUpdateHud(sim,hudEls);
+syncSr();
+}
+return getState();
+},
+getSummary(){return pcSummarize(sim);},
+probePixels(){
+if(!renderer|| !glOk||glLost)return{ok:false,reason:glLost?'context-lost':'no-webgl'};
+resize(false);
+return pcProbePixels(renderer,sim);
+},
+setArtTime(t){if(renderer){renderer.animT=Number(t)||0;drawOnce(0);}return renderer?renderer.animT:0;},
+artTimeline(n){return renderer?pcArtTimeline(renderer.animSeed,Math.max(0,Math.floor(Number(n)||0))):[];},
+defaultSeed:PC_DEFAULT_SEED,
+urlSeed,
+version:1,
+};
+async function boot(){
+try{
+if(window.top===window&& !document.querySelector('meta[name="viewport"]')){
+const mv=document.createElement('meta');
+mv.name='viewport';
+mv.content='width=device-width, initial-scale=1, viewport-fit=cover';
+document.head.appendChild(mv);
+}
+}catch(e){}
+touchMode=detectTouch();
+root.classList.toggle('touch',touchMode);
+setHint();
+setSeedLabels();
+pcUpdateHud(sim,hudEls);
+let gl=null;
+if(!noWebgl){
+try{gl=canvas.getContext('webgl2',{antialias:true,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});}
+catch(err){gl=null;}
+}
+if(gl){
+try{
+let art=artParam;
+if(art==='bob'){
+try{await pcLoadBobArt();}catch(err){art='classic';}
+}
+renderer=pcCreateRenderer(gl,canvas,art,animSeed);
+glOk=true;
+}catch(err){
+renderer=null;glOk=false;
+}
+}
+if(renderer&&glOk){
+root.dataset.status='ready';
+resize(true);
+pcResetVisual(renderer,sim);
+drawOnce(0);
+if('ResizeObserver'in window){
+try{new ResizeObserver(()=>{resize(false);}).observe(root);}catch(err){}
+}
+setTimeout(()=>{resize(false);if(!rafId)drawOnce(0);},80);
+}else{
+showNoGl();
+}
+document.documentElement.dataset.gameReady='1';
+}
+boot();
+})();
+})();
+</script>
+</body>
+</html>

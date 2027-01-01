@@ -266,6 +266,188 @@ function pcBuildBoatMesh() {
   return mb;
 }
 
+// Decode the build-time Bob-generated tugboat + Teddy captain data (?art=bob).
+// Payload is gzip (base64) of [welded quantized vertices][u16 indices]; DecompressionStream is
+// browser-native and awaited once before renderer init. Flat normals are rebuilt here at boot.
+let pcBobArtRaw = null, pcBobAssets = null;
+async function pcGunzipBase64(b64) {
+  const bin = atob(b64), gz = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) gz[i] = bin.charCodeAt(i);
+  if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream unavailable');
+  const stream = new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function pcLoadBobArt() {
+  if (pcBobArtRaw || typeof PC_BOB_ART === 'undefined') return;
+  const A = PC_BOB_ART;
+  pcBobArtRaw = await pcGunzipBase64(A.d);
+  if (pcBobArtRaw.length !== 1 + A.pal * 4 + A.nverts * 7 + A.ntris * 6) throw new Error('Bob art payload size mismatch');
+  pcBobAssets = {};
+  const extra = { orca: typeof PC_BOB_ORCA !== 'undefined' ? PC_BOB_ORCA : null, crate: typeof PC_BOB_CRATE !== 'undefined' ? PC_BOB_CRATE : null, world: typeof PC_BOB_WORLD !== 'undefined' ? PC_BOB_WORLD : null };
+  for (const k of Object.keys(extra)) {
+    const P = extra[k];
+    if (!P) continue;
+    const raw = await pcGunzipBase64(P.d);
+    if (raw.length !== 1 + P.pal * 4 + P.nverts * 7 + P.ntris * 6) throw new Error('Bob ' + k + ' payload size mismatch');
+    pcBobAssets[k] = { P, raw };
+  }
+}
+function pcBuildBobMeshData(A, raw) {
+  const ib = raw;
+  const nv = A.nverts, B = A.bounds, nt = A.ntris, np = A.pal;
+  const x0 = B[0], y0 = B[1], z0 = B[2], sx = (B[3] - B[0]) / 65535, sy = (B[4] - B[1]) / 65535, sz = (B[5] - B[2]) / 65535;
+  const px = new Float32Array(nv), py = new Float32Array(nv), pz = new Float32Array(nv);
+  const cr = new Float32Array(nv), cg = new Float32Array(nv), cb = new Float32Array(nv), cgl = new Float32Array(nv);
+  const palOff = 1, posOff = palOff + np * 4, ciOff = posOff + nv * 6, lo = ciOff + nv, ni = nt * 3, hi = lo + ni;
+  const o = (c) => posOff + c * nv;
+  for (let i = 0; i < nv; i++) {
+    px[i] = x0 + (raw[o(0) + i] | (raw[o(1) + i] << 8)) * sx;
+    py[i] = y0 + (raw[o(2) + i] | (raw[o(3) + i] << 8)) * sy;
+    pz[i] = z0 + (raw[o(4) + i] | (raw[o(5) + i] << 8)) * sz;
+    const p = palOff + raw[ciOff + i] * 4;
+    cr[i] = raw[p] / 255; cg[i] = raw[p + 1] / 255; cb[i] = raw[p + 2] / 255; cgl[i] = raw[p + 3] / 255;
+  }
+  const d = new Float32Array(nt * 30);
+  let w = 0;
+  for (let t = 0; t < nt; t++) {
+    const io = t * 3;
+    const i0 = ib[lo + io] | (ib[hi + io] << 8), i1 = ib[lo + io + 1] | (ib[hi + io + 1] << 8), i2 = ib[lo + io + 2] | (ib[hi + io + 2] << 8);
+    const ax = px[i0], ay = py[i0], az = pz[i0];
+    const ux = px[i1] - ax, uy = py[i1] - ay, uz = pz[i1] - az;
+    const vx = px[i2] - ax, vy = py[i2] - ay, vz = pz[i2] - az;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    for (let j = 0; j < 3; j++) {
+      const id = j === 0 ? i0 : j === 1 ? i1 : i2;
+      d[w++] = px[id]; d[w++] = py[id]; d[w++] = pz[id];
+      d[w++] = nx; d[w++] = ny; d[w++] = nz;
+      d[w++] = cr[id]; d[w++] = cg[id]; d[w++] = cb[id]; d[w++] = cgl[id];
+    }
+  }
+  return { d, tris: nt };
+}
+function pcBuildBobBoatMesh() {
+  if (typeof PC_BOB_ART === 'undefined' || !pcBobArtRaw) return pcBuildBoatMesh();
+  const A = PC_BOB_ART, mesh = pcBuildBobMeshData(A, pcBobArtRaw), d = mesh.d;
+  let anim = null;
+  if (A.anim) {
+    const uv = A.anim[1] * 10, hv = A.anim[2] * 10, av = A.anim[3] * 10, st = A.anim[0] * 10, tot = uv + hv + av;
+    anim = { start: st, upperCount: uv, headCount: hv, piv: A.piv, rest: d.slice(st, st + tot), out: new Float32Array(tot), active: false };
+  }
+  return { d, tris: mesh.tris, anim };
+}
+function pcBuildBobAssetMesh(key, fallback) {
+  if (!pcBobAssets || !pcBobAssets[key]) return fallback();
+  const { P, raw } = pcBobAssets[key];
+  return pcBuildBobMeshData(P, raw);
+}
+function pcBuildBobOrcaMesh() { return pcBuildBobAssetMesh('orca', pcBuildOrcaMesh); }
+function pcBuildBobCrateMesh() { return pcBuildBobAssetMesh('crate', pcBuildCrateMesh); }
+function pcBuildBobWorldMesh() {
+  if (!pcBobAssets || !pcBobAssets.world) return pcBuildWorldMesh();
+  const C = PC_COLORS, W = PC_WORLD, mb = pcMB();
+  // Procedural backdrop retained (far hills, clouds, island sand/grass base + islet base).
+  const hills = [[-44, -36, 17, 9], [-18, -46, 14, 7.5], [12, -48, 19, 9.5], [40, -40, 15, 10], [54, -12, 14, 8.5], [-54, -6, 15, 9.5], [48, 24, 13, 7.5], [-48, 28, 14, 8.5]];
+  for (const [x, z, r, h] of hills) {
+    pcMBCyl(mb, x, -1.2, z, r * 0.16, r, h, 9, C.hill, 0);
+    pcMBCyl(mb, x + r * 0.22, -1.0, z + r * 0.16, r * 0.1, r * 0.62, h * 0.66, 8, C.hill2, 0);
+  }
+  const clouds = [[-34, 13.5, -52, 1.35], [8, 15.5, -56, 1.6], [38, 14, -46, 1.4], [-48, 14, -22, 1.4], [-10, 16.5, -56, 1.4], [56, 13.5, -24, 1.3], [46, 14, 10, 1.15], [-40, 13.5, 18, 1.2]];
+  for (const [x, y, z, s] of clouds) {
+    pcMBSphere(mb, x, y, z, 4.8 * s, 2.0 * s, 2.8 * s, 8, 4, C.cloud, 0.55);
+    pcMBSphere(mb, x + 3.6 * s, y - 0.4 * s, z + 0.4 * s, 3.2 * s, 1.6 * s, 2.2 * s, 7, 4, C.cloud, 0.55);
+    pcMBSphere(mb, x - 3.2 * s, y - 0.5 * s, z - 0.2 * s, 2.8 * s, 1.4 * s, 2.0 * s, 7, 4, C.cloud, 0.55);
+  }
+  const isl = W.island;
+  pcMBCyl(mb, isl.x, 0.1, isl.z, 5.6, 7.7, 2.0, 16, C.sand, 0);
+  pcMBCyl(mb, isl.x, 1.2, isl.z, 4.2, 5.5, 0.62, 14, C.grass, 0);
+  pcMBCyl(mb, 35, -0.4, 8, 2.2, 3.6, 1.7, 10, C.sand, 0);
+  const base = pcMBToArray(mb);
+  const bob = pcBuildBobAssetMesh('world', pcBuildWorldMesh).d;
+  const out = new Float32Array(base.length + bob.length);
+  out.set(base); out.set(bob, base.length);
+  return { d: out, tris: (base.length + bob.length) / 30 };
+}
+
+// Seeded visual-only timeline (never the sim PRNG/state): rest gaps 5-13 s, events 1.5-2.4 s
+// with a 0.2-0.4 s peak pause, amplitude 0.85-1.10, wave probability 0.58 (1-2 paw waves).
+function pcArtRnd(s, i, k) {
+  let h = (s ^ Math.imul(i, 374761393) ^ Math.imul(k, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function pcArtNext(R) {
+  R.artI++;
+  const s = R.animSeed, i = R.artI;
+  const gap = 5 + 8 * pcArtRnd(s, i, 0);
+  R.artGap = gap;
+  R.artStart = i ? R.artEnd + gap : gap;
+  R.artDur = 1.5 + 0.9 * pcArtRnd(s, i, 1);
+  R.artPause = 0.2 + 0.2 * pcArtRnd(s, i, 2);
+  R.artAmp = 0.85 + 0.25 * pcArtRnd(s, i, 3);
+  R.artWave = pcArtRnd(s, i, 4) < 0.58 ? 0.45 + 0.25 * pcArtRnd(s, i, 5) : 0;
+  R.artCycles = 1 + ((pcArtRnd(s, i, 6) * 2) | 0);
+  R.artEnd = R.artStart + R.artDur;
+}
+function pcArtTimeline(seed, n) {
+  const R = { animSeed: seed >>> 0 || 1, artI: -1, artEnd: 0 };
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    pcArtNext(R);
+    out.push({ i: R.artI, start: +R.artStart.toFixed(3), gap: +R.artGap.toFixed(3), dur: +R.artDur.toFixed(3), pause: +R.artPause.toFixed(3), amp: +R.artAmp.toFixed(3), wave: +R.artWave.toFixed(3), cycles: R.artCycles });
+  }
+  return out;
+}
+
+// Natural look-back: upper body turns around the waist (max ~60 deg), head adds the remaining
+// neck yaw (total ~109 deg), right paw waves around the shoulder relative to the upper body.
+// One gl.bufferSubData updates the contiguous upper+head+arm range; still one boat draw call.
+function pcUpdateBobAnim(R) {
+  const A = R.bobAnim, gl = R.gl;
+  if (!A) return;
+  const t = R.animT || 0;
+  if (R.artI < 0 || t < R.artStart) { R.artI = -1; R.artEnd = 0; }
+  if (R.artI < 0) pcArtNext(R);
+  while (t >= R.artEnd) pcArtNext(R);
+  const u = (t - R.artStart) / R.artDur;
+  if (u <= 0 || u >= 1) {
+    if (A.active) { gl.bindBuffer(gl.ARRAY_BUFFER, A.buf); gl.bufferSubData(gl.ARRAY_BUFFER, A.start * 4, A.rest); A.active = false; }
+    return;
+  }
+  const a = (R.artDur - R.artPause) / (2 * R.artDur);
+  const v = u < a ? u / a : u > 1 - a ? (1 - u) / a : 1;
+  const e = v * v * (3 - 2 * v);
+  const yw = 1.05 * R.artAmp * e, yh = 1.90 * R.artAmp * e;
+  const wv = -R.artWave * e * Math.cos(2 * Math.PI * R.artCycles * (u - 0.5));
+  const cw = Math.cos(yw), sw = Math.sin(yw), ch = Math.cos(yh), sh = Math.sin(yh), ca = Math.cos(wv), sa = Math.sin(wv);
+  const out = A.out, rest = A.rest, uN = A.upperCount, hN = uN + A.headCount, P = A.piv;
+  out.set(rest);
+  for (let i = 0; i < rest.length; i += 10) {
+    const x = out[i], y = out[i + 1], z = out[i + 2], nx = out[i + 3], ny = out[i + 4], nz = out[i + 5];
+    if (i < uN) {
+      const dx = x - P[0], dz = z - P[1];
+      out[i] = P[0] + dx * cw + dz * sw; out[i + 2] = P[1] - dx * sw + dz * cw;
+      out[i + 3] = nx * cw + nz * sw; out[i + 5] = -nx * sw + nz * cw;
+    } else if (i < hN) {
+      const dx = x - P[0], dz = z - P[1];
+      out[i] = P[0] + dx * ch + dz * sh; out[i + 2] = P[1] - dx * sh + dz * ch;
+      out[i + 3] = nx * ch + nz * sh; out[i + 5] = -nx * sh + nz * ch;
+    } else {
+      const dx = x - P[2], dy = y - P[3];
+      const x1 = P[2] + dx * ca - dy * sa, y1 = P[3] + dx * sa + dy * ca;
+      const nx1 = nx * ca - ny * sa, ny1 = nx * sa + ny * ca;
+      const ddx = x1 - P[0], ddz = z - P[1];
+      out[i] = P[0] + ddx * cw + ddz * sw; out[i + 1] = y1; out[i + 2] = P[1] - ddx * sw + ddz * cw;
+      out[i + 3] = nx1 * cw + nz * sw; out[i + 4] = ny1; out[i + 5] = -nx1 * sw + nz * cw;
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, A.buf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, A.start * 4, out);
+  A.active = true;
+}
+
 function pcBuildOrcaMesh() {
   const C = PC_COLORS, mb = pcMB();
   const k = C.orca, w = [0.96, 0.98, 1.0];
@@ -705,9 +887,9 @@ const PC_SHORE = new Float32Array([
   -20.0, -26.5, 3.0, 0.35,
 ]);
 
-function pcCreateRenderer(gl, canvas) {
+function pcCreateRenderer(gl, canvas, art, animSeed) {
   const R = {
-    gl, canvas, W: 1, H: 1, dpr: 1, tris: 0,
+    gl, canvas, W: 1, H: 1, dpr: 1, tris: 0, art: art === 'bob' ? 'bob' : 'classic', animT: 0, animSeed: animSeed || 20270101, artI: -1, artStart: 0, artEnd: 0, artGap: 0, artDur: 1, artPause: 0, artAmp: 1, artWave: 0, artCycles: 1, bobAnim: null,
     mView: new Float32Array(16), mProj: new Float32Array(16), mIdent: new Float32Array(16),
     mBoat: new Float32Array(16), mTmp: new Float32Array(16), mTmp2: new Float32Array(16),
     rings: new Float32Array(12), shore: PC_SHORE,
@@ -748,9 +930,13 @@ function pcInitRenderer(R) {
     gl.bindVertexArray(null);
     return { vao, buf, count: data.length / 10, tris: data.length / 30 };
   };
-  const world = pcBuildWorldMesh(), boat = pcBuildBoatMesh(), orca = pcBuildOrcaMesh(), crate = pcBuildCrateMesh();
+  const world = R.art === 'bob' ? pcBuildBobWorldMesh() : pcBuildWorldMesh();
+  const boat = R.art === 'bob' ? pcBuildBobBoatMesh() : pcBuildBoatMesh();
+  const orca = R.art === 'bob' ? pcBuildBobOrcaMesh() : pcBuildOrcaMesh();
+  const crate = R.art === 'bob' ? pcBuildBobCrateMesh() : pcBuildCrateMesh();
   R.meshWorld = mk(world);
   R.meshBoat = mk(boat);
+  if (boat.anim) { R.bobAnim = boat.anim; R.bobAnim.buf = R.meshBoat.buf; }
   R.meshOrca = mk(orca);
   R.meshCrate = mk(crate);
   R.meshDiamond = mk((() => { const mb = pcMB(); pcMBDiamond(mb, 0.62, 0.95, [1, 1, 1], 1.2); return mb; })());
@@ -1002,6 +1188,7 @@ function pcDrawFrame(R, sim, dt) {
   const gl = R.gl, W = PC_WORLD, O = W.orca, b = sim.boat, time = sim.time;
   if (!R.ready || gl.isContextLost()) return;
   dt = Math.max(0, Math.min(0.05, dt || 0));
+  R.animT = (R.animT || 0) + dt;
   R.frame++;
   if (sim.time < R.lastTime - 0.5) pcResetVisual(R, sim);
   R.lastTime = sim.time;
@@ -1052,6 +1239,7 @@ function pcDrawFrame(R, sim, dt) {
   pcDrawMesh(R, R.meshWorld, R.mIdent, 1, 1, 1, 1);
 
   // Boat + teddy
+  pcUpdateBobAnim(R);
   pcMatCompose(R.mBoat, b.x, b.y, b.z, b.heading, b.pitch, b.roll, 1, 1, 1);
   pcDrawMesh(R, R.meshBoat, R.mBoat, 1, 1, 1, 1);
 
@@ -1249,12 +1437,26 @@ function pcProbePixels(R, sim) {
 function pcUpdateHud(st, els) {
   const c = els._cache || (els._cache = {});
   const score = st.banked;
+  const totalValue = st.totalValue || 0;
+  const totalCrates = st.totalCrates || st.crates.length;
+  const bankedCrates = st.bankedCrates || 0;
+  const scoreText = score + '/' + totalValue;
   const cargo = st.carried.length;
   const secs = Math.max(0, Math.ceil(st.remaining - 1e-6));
   const timer = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
   const meter = Math.round(st.boost.meter);
-  if (c.score !== score) { c.score = score; els.score.textContent = String(score); }
-  if (c.cargo !== cargo) { c.cargo = cargo; els.cargo.textContent = String(cargo); els.cargo.parentNode.classList.toggle('has-cargo', cargo > 0); }
+  const cargoLabel = cargo > 0 ? 'Unbanked' : 'Cargo';
+  let hint;
+  if (st.status === 'won') hint = 'Victory — all ' + totalCrates + ' crates banked!';
+  else if (cargo > 0) hint = 'Unbanked: ' + cargo + (cargo === 1 ? ' crate' : ' crates') + ' — bank at the ring! · Banked ' + bankedCrates + '/' + totalCrates;
+  else hint = 'Banked ' + bankedCrates + '/' + totalCrates + ' crates · ' + score + '/' + totalValue + ' pts — bank all ' + totalCrates + ' to win';
+  if (c.score !== scoreText) { c.score = scoreText; els.score.textContent = scoreText; }
+  if (c.cargo !== cargo) {
+    c.cargo = cargo; els.cargo.textContent = String(cargo);
+    els.cargo.parentNode.classList.toggle('has-cargo', cargo > 0);
+    if (els.cargoLabel) els.cargoLabel.textContent = cargoLabel;
+  }
+  if (c.hint !== hint) { c.hint = hint; if (els.hint) els.hint.textContent = hint; }
   if (c.timer !== timer) { c.timer = timer; els.timer.textContent = timer; els.timer.parentNode.classList.toggle('low', st.remaining <= 10.05); }
   if (c.meter !== meter) { c.meter = meter; els.boostFill.style.transform = 'scaleX(' + (meter / 100).toFixed(3) + ')'; els.boostBtn.classList.toggle('low', meter < 12); els.boostMeter.classList.toggle('low', meter < 12); els.boostMeter.classList.toggle('active', st.boost.active); }
   if (c.active !== st.boost.active) { c.active = st.boost.active; els.boostBtn.classList.toggle('active', st.boost.active); els.boostMeter.classList.toggle('active', st.boost.active); }

@@ -1,0 +1,10 @@
+# Patchwork Cove reusable low-poly harbour rock (Bob 2.0 source).
+# Local origin at the rock centre; convert.mjs reuses this mesh for water rocks and beach rocks
+# with varied rotation/scale. Faceted/low-poly for the toy-harbour look and bundle budget.
+
+rock_main = sphere(1, segs=6, rings=4) | scale(1.08, 0.84, 0.94) | move(0, 0, 0)
+  | mat("clay", color="#8d95a3")
+rock_light = icosphere(1, subdiv=0) | flat() | scale(0.55, 0.44, 0.5) | move(0.62, -0.22, -0.12)
+  | mat("clay", color="#b2b9c4")
+rock_dark = icosphere(1, subdiv=0) | flat() | scale(0.46, 0.38, 0.42) | move(-0.56, 0.2, -0.18)
+  | mat("clay", color="#6c7482")

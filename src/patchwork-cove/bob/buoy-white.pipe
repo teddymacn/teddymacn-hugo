@@ -1,0 +1,8 @@
+# Patchwork Cove reusable white marker buoy (Bob 2.0 source).
+# Same silhouette as buoy-red.pipe with a white/cream float for harbour variety.
+
+float_white = cone(0.48, 0.34, 0.62, segs=8, z0=0.22) | mat("plastic", color="#f7f5ee")
+band_red = cyl(0.3, 0.2, segs=8, z0=0.7) | mat("plastic", color="#cc4a3d")
+mast = cyl(0.05, 0.72, segs=4, z0=1.0) | mat("wood", color="#6b4a2e")
+flag = box(0.36, 0.06, 0.28) | move(0.18, 0, 1.58) | mat("gold", color="#ffd65a")
+base = cyl(0.46, 0.16, segs=8, z0=0.06) | mat("rubber", color="#1a1f29")
