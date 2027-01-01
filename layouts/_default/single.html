@@ -1,26 +1,12 @@
 {{- define "main" }}
 {{- $format := partial "d7/format.html" . }}
 {{- $label := $format | humanize | title }}
-{{- $profile := site.Params.profileMode }}
-{{- $author := partial "author.html" . | default ($profile.title | default site.Title) }}
+{{- $author := partial "author.html" . | default site.Title }}
 {{- $summary := partial "d7/summary.html" . }}
 {{- $timeLabel := partial "d7/time-label.html" (dict "page" . "format" $format) }}
 {{- $sectionLabel := .Section | humanize | title | default "Blogs" }}
 {{- $tags := .GetTerms "tags" }}
 <div class="article-main d7-article" data-format="{{ $format }}">
-    <section class="masthead" aria-label="Site identity">
-        {{- with $profile.imageUrl }}
-        <img class="masthead-avatar" src="{{ . | relURL }}" alt="{{ $profile.title | default site.Title }} avatar" width="34" height="34" decoding="async">
-        {{- end }}
-        <div class="masthead-copy">
-            <p class="masthead-title">{{ site.Title }}</p>
-            {{- with ($profile.subtitle | default site.Params.description) }}
-            <p class="masthead-subtitle">{{ . }}</p>
-            {{- end }}
-        </div>
-        <span class="masthead-meta">Article</span>
-    </section>
-
     <div class="article-shell">
         <div class="article-topline">
             <a href="{{ "/" | relURL }}">← Stream</a>
@@ -42,9 +28,6 @@
                 {{- range $tags }}<a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end }}
             </div>
         </header>
-        {{- with partial "d7/cover.html" (dict "page" . "variant" "article") }}
-        <figure class="d7-cover">{{ . | safeHTML }}</figure>
-        {{- end }}
         {{- if .Param "ShowToc" }}
         {{- $headers := findRE "<h[1-6].*?>(.|\n])+?</h[1-6]>" .Content }}
         {{- if ge (len $headers) 1 }}

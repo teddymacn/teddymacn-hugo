@@ -1,27 +1,5 @@
-/* D7 post cover: article header cover and homepage stream card cover.
-   Scoped to .d7-cover and .stream-cover / .stream-item--cover so it cannot affect other layouts. */
-
-.d7-cover {
-    margin: 0 0 28px;
-    border: 1px solid var(--rule);
-    border-radius: 5px;
-    background: var(--soft);
-    overflow: hidden;
-}
-
-.d7-cover picture {
-    display: block;
-}
-
-.d7-cover img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1672 / 941;
-    object-fit: cover;
-}
-
-/* Homepage stream card: cover sits beside the copy on wide screens, stacks on mobile. */
+/* D7 post cover: homepage stream card thumbnail.
+   Scoped to .stream-cover / .stream-item--cover so it cannot affect other layouts. */
 .stream-item--cover {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
@@ -73,11 +51,5 @@
 
     .stream-cover {
         padding: 0 16px 14px;
-    }
-}
-
-@media (max-width: 700px) {
-    .d7-cover {
-        margin-bottom: 22px;
     }
 }
