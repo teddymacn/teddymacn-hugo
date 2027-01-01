@@ -1,0 +1,27 @@
+# Patchwork Cove reusable low-poly cargo crate (Bob 2.0 source).
+# Local origin at crate centre; ~1.5 m outer frame matching the classic pickup/stack scale.
+# Neutral light greys so the renderer's per-kind tint (yellow / bonus / jump) multiplies cleanly.
+
+# ---- beveled core box ----
+core = box(1.18, 1.18, 1.18) | bevel(all, 0.06, segs=1) | move(0, 0, 0)
+  | mat("wood", color="#d9d9d9")
+
+# ---- corner posts ----
+post_a = box(0.17, 0.17, 1.5) | move(-0.67, -0.67, 0) | mat("plastic", color="#f5f5f5")
+post_b = box(0.17, 0.17, 1.5) | move(0.67, -0.67, 0) | mat("plastic", color="#f5f5f5")
+post_c = box(0.17, 0.17, 1.5) | move(-0.67, 0.67, 0) | mat("plastic", color="#f5f5f5")
+post_d = box(0.17, 0.17, 1.5) | move(0.67, 0.67, 0) | mat("plastic", color="#f5f5f5")
+
+# ---- top and bottom perimeter rails ----
+rail_top_a = box(1.5, 0.17, 0.17) | move(0, -0.67, 0.67) | mat("plastic", color="#eeeeee")
+rail_top_b = box(1.5, 0.17, 0.17) | move(0, 0.67, 0.67) | mat("plastic", color="#eeeeee")
+rail_top_c = box(0.17, 1.5, 0.17) | move(-0.67, 0, 0.67) | mat("plastic", color="#eeeeee")
+rail_top_d = box(0.17, 1.5, 0.17) | move(0.67, 0, 0.67) | mat("plastic", color="#eeeeee")
+rail_bot_a = box(1.5, 0.17, 0.17) | move(0, -0.67, -0.67) | mat("plastic", color="#e4e4e4")
+rail_bot_b = box(1.5, 0.17, 0.17) | move(0, 0.67, -0.67) | mat("plastic", color="#e4e4e4")
+rail_bot_c = box(0.17, 1.5, 0.17) | move(-0.67, 0, -0.67) | mat("plastic", color="#e4e4e4")
+rail_bot_d = box(0.17, 1.5, 0.17) | move(0.67, 0, -0.67) | mat("plastic", color="#e4e4e4")
+
+# ---- diagonal braces on two opposite faces ----
+brace_px = box(0.1, 1.42, 0.1) | rot(0, 45, 0) | move(0.665, 0, 0) | mat("plastic", color="#cfcfcf")
+brace_nx = box(0.1, 1.42, 0.1) | rot(0, -45, 0) | move(-0.665, 0, 0) | mat("plastic", color="#cfcfcf")

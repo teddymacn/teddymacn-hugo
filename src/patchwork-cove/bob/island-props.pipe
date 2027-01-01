@@ -1,0 +1,12 @@
+# Patchwork Cove island props: barrel + flag pole (Bob 2.0 source), world coordinates.
+# pipe x = world x, pipe y = -world z, pipe z = world y (GLB restores world coords).
+# Island crate stack + islet rock/palm reuse the reusable crate/rock/palm assets in convert.mjs.
+
+barrel = cyl(0.35, 0.86, segs=8, z0=1.42) | move(20.9, 9.6, 0) | mat("wood", color="#7a5230")
+barrel_band_a = cyl(0.37, 0.1, segs=8, z0=1.62) | move(20.9, 9.6, 0) | mat("clay", color="#6c7482")
+barrel_band_b = cyl(0.37, 0.1, segs=8, z0=2.02) | move(20.9, 9.6, 0) | mat("clay", color="#6c7482")
+barrel_top = cyl(0.31, 0.07, segs=8, z0=2.25) | move(20.9, 9.6, 0) | mat("wood", color="#d49b61")
+
+flag_pole = cyl(0.065, 3.05, segs=5, z0=1.38) | move(15.1, 11.6, 0) | mat("plastic", color="#f7f5ee")
+flag_ball = sphere(0.12, segs=4, rings=3) | move(15.1, 11.6, 4.47) | mat("gold", color="#ffd65a")
+flag_cloth = box(0.07, 0.72, 0.64) | move(15.1, 11.25, 4.05) | mat("fabric", color="#cc4a3d")

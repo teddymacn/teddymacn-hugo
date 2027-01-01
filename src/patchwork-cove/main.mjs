@@ -2,23 +2,28 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const root = $('game'), canvas = $('gl');
-  const ovStart = $('ov-start'), ovPause = $('ov-pause'), ovEnd = $('ov-end'), ovGl = $('ov-gl'), ovLost = $('ov-lost');
-  const elScore = $('hud-score'), elCargo = $('hud-cargo'), elTimer = $('hud-time'), elHint = $('hud-hint');
+  const ovStart = $('ov-start'), ovPause = $('ov-pause'), ovEnd = $('ov-end'), ovWin = $('ov-win'), ovGl = $('ov-gl'), ovLost = $('ov-lost');
+  const elScore = $('hud-score'), elCargo = $('hud-cargo'), elCargoLabel = $('hud-cargo-label'), elTimer = $('hud-time'), elHint = $('hud-hint');
   const elPause = $('btn-pause'), elBoostFill = $('boost-fill'), elBoostMeter = $('boost-meter'), elBoostBtn = $('btn-boost');
   const elJoy = $('joystick'), elKnob = $('joy-knob'), elSr = $('sr-status');
-  const elStart = $('btn-start'), elResume = $('btn-resume'), elRestartPause = $('btn-restart-pause'), elRestart = $('btn-restart');
+  const elStart = $('btn-start'), elResume = $('btn-resume'), elRestartPause = $('btn-restart-pause'), elRestart = $('btn-restart'), elReplay = $('btn-replay');
   const elEndScore = $('end-score'), elEndLost = $('end-lost'), elEndCrates = $('end-crates'), elEndLostCount = $('end-lost-count');
   const elEndJumps = $('end-jumps'), elEndOrcas = $('end-orcas');
-  const hudEls = { score: elScore, cargo: elCargo, timer: elTimer, boostFill: elBoostFill, boostMeter: elBoostMeter, boostBtn: elBoostBtn };
+  const elWinScore = $('win-score'), elWinTime = $('win-time'), elWinCrates = $('win-crates');
+  const elWinJumps = $('win-jumps'), elWinOrcas = $('win-orcas'), elWinSeed = $('win-seed');
+  const hudEls = { score: elScore, cargo: elCargo, cargoLabel: elCargoLabel, hint: elHint, timer: elTimer, boostFill: elBoostFill, boostMeter: elBoostMeter, boostBtn: elBoostBtn };
 
   const params = new URLSearchParams(location.search);
   const seedParam = params.get('seed');
   const noWebgl = params.get('nowebgl') === '1';
+  const artParam = params.get('art') === 'bob' ? 'bob' : 'classic';
+  const animSeed = (Number(params.get('animseed')) >>> 0) || 20270101;
   const urlSeed = (seedParam !== null && seedParam !== '' && isFinite(Number(seedParam))) ? (Number(seedParam) >>> 0) : PC_DEFAULT_SEED;
   const sim = pcCreateSim(urlSeed);
 
   let renderer = null, glOk = false, glLost = false, manual = false, hidden = document.hidden, offscreen = false;
   let rafId = 0, lastNow = 0, acc = 0, autoPausedByLoss = false;
+  let finished = false, finishCount = 0;
   let renderScale = 1, dprCap = 2, touchMode = false, frameMs = 16.7, adaptFrames = 0, warmupFrames = 0, lastAdaptAt = 0;
   const keys = new Set();
   let joyId = null, jx = 0, jy = 0, boostHeld = false;
@@ -35,10 +40,16 @@
     ovStart.hidden = status !== 'ready';
     ovPause.hidden = status !== 'paused';
     ovEnd.hidden = status !== 'ended';
+    ovWin.hidden = status !== 'won';
   }
 
   function setHint() {
-    elHint.textContent = touchMode ? 'Collect crates · Bank at the glowing ring' : 'Collect crates · Bank at the lighthouse ring';
+    pcUpdateHud(sim, hudEls);
+  }
+
+  function formatTime(sec) {
+    const secs = Math.max(0, Math.ceil(sec - 1e-6));
+    return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
   }
 
   function setSeedLabels() {
@@ -83,6 +94,17 @@
     elEndJumps.textContent = String(sum.rampJumps);
     elEndOrcas.textContent = String(sum.orcaReached);
     setSeedLabels();
+  }
+
+  function fillWinOverlay() {
+    const sum = pcSummarize(sim);
+    const timeStr = formatTime(sim.remaining);
+    elWinScore.textContent = String(sum.finalScore === null ? sum.banked : sum.finalScore);
+    elWinTime.textContent = timeStr;
+    elWinCrates.textContent = sum.bankedCrates + ' / ' + sum.totalCrates;
+    elWinJumps.textContent = String(sum.rampJumps);
+    elWinOrcas.textContent = String(sum.orcaReached);
+    elWinSeed.textContent = 'Seed ' + sim.seed + ' · won with ' + timeStr + ' left';
   }
 
   function syncSr(force) {
@@ -144,6 +166,8 @@
     const sd = (seed === undefined || seed === null || !isFinite(Number(seed))) ? urlSeed : (Number(seed) >>> 0);
     pcResetSim(sim, sd);
     sim.status = 'running';
+    finished = false;
+    finishCount = 0;
     manual = false;
     zeroInput();
     resetSrCursors();
@@ -195,15 +219,28 @@
     rafId = 0;
   }
 
-  function onEnded() {
+  function finishRun(kind, render) {
+    if (finished) return;
+    finished = true;
+    finishCount++;
     stopLoop();
-    setStatus('ended');
-    fillEndOverlay();
+    zeroInput();
+    setStatus(kind);
+    if (kind === 'won') fillWinOverlay(); else fillEndOverlay();
     pcUpdateHud(sim, hudEls);
-    drawOnce(0);
-    syncSr('Time is up. Final banked score ' + sim.banked + '. Lost cargo ' + sim.lostCount + ' crates.');
-    focusEl(elRestart);
+    if (render !== false) drawOnce(0);
+    if (kind === 'won') {
+      const timeStr = formatTime(sim.remaining);
+      syncSr('Victory! All ' + sim.totalCrates + ' crates banked. Final score ' + sim.banked + ' with ' + timeStr + ' remaining.');
+      focusEl(elReplay);
+    } else {
+      syncSr('Time is up. Final banked score ' + sim.banked + '. Lost cargo ' + sim.lostCount + ' crates.');
+      focusEl(elRestart);
+    }
   }
+
+  function onEnded() { finishRun('ended'); }
+  function onWon() { finishRun('won'); }
 
   function adapt(raw) {
     warmupFrames++;
@@ -243,6 +280,7 @@
     syncSr();
     adapt(raw);
     if (sim.status === 'ended') { onEnded(); return; }
+    if (sim.status === 'won') { onWon(); return; }
     if (sim.status === 'running' && !manual && !hidden && !offscreen && !glLost) rafId = requestAnimationFrame(frame);
   }
 
@@ -251,6 +289,7 @@
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const st = sim.status;
+    if (st === 'won' && (e.code === 'Space' || GAME_KEYS[e.code])) { e.preventDefault(); return; }
     if (st !== 'running' && st !== 'paused') return;
     if (e.code === 'KeyP' || e.code === 'Escape') {
       e.preventDefault();
@@ -344,6 +383,7 @@
   elResume.addEventListener('click', () => resumeRun());
   elRestartPause.addEventListener('click', () => startRun(sim.seed));
   elRestart.addEventListener('click', () => startRun(sim.seed));
+  elReplay.addEventListener('click', () => startRun(sim.seed));
   elPause.addEventListener('click', () => togglePause());
 
   // ---------- visibility / offscreen / resize ----------
@@ -425,7 +465,14 @@
     snap.dpr = renderer ? renderer.dpr : 1;
     snap.canvas = renderer ? [renderer.W, renderer.H] : null;
     snap.tris = renderer ? renderer.tris : 0;
+    snap.art = renderer ? renderer.art : null;
+    snap.animT = renderer ? +renderer.animT.toFixed(4) : 0;
+    snap.animSeed = renderer ? renderer.animSeed : 0;
     snap.loop = !!rafId;
+    snap.finished = finished;
+    snap.finishCount = finishCount;
+    snap.winOverlay = !ovWin.hidden;
+    snap.endOverlay = !ovEnd.hidden;
     return snap;
   }
   window.__patchworkCove = {
@@ -444,11 +491,9 @@
         for (let i = 0; i < count && sim.status === 'running'; i++) pcStepSim(sim, PC_DT);
       }
       if (sim.status === 'ended') {
-        setStatus('ended');
-        fillEndOverlay();
-        if (render) drawOnce(0);
-        pcUpdateHud(sim, hudEls);
-        syncSr('Time is up. Final banked score ' + sim.banked + '. Lost cargo ' + sim.lostCount + ' crates.');
+        finishRun('ended', render);
+      } else if (sim.status === 'won') {
+        finishRun('won', render);
       } else {
         if (render) drawOnce(0);
         pcUpdateHud(sim, hudEls);
@@ -462,13 +507,15 @@
       resize(false);
       return pcProbePixels(renderer, sim);
     },
+    setArtTime(t) { if (renderer) { renderer.animT = Number(t) || 0; drawOnce(0); } return renderer ? renderer.animT : 0; },
+    artTimeline(n) { return renderer ? pcArtTimeline(renderer.animSeed, Math.max(0, Math.floor(Number(n) || 0))) : []; },
     defaultSeed: PC_DEFAULT_SEED,
     urlSeed,
     version: 1,
   };
 
   // ---------- boot ----------
-  function boot() {
+  async function boot() {
     // Viewport meta only when the game is the top-level document: inside an embed iframe the
     // iframe's own CSS box is the viewport (a viewport meta there would rescale the layout).
     try {
@@ -491,7 +538,11 @@
     }
     if (gl) {
       try {
-        renderer = pcCreateRenderer(gl, canvas);
+        let art = artParam;
+        if (art === 'bob') {
+          try { await pcLoadBobArt(); } catch (err) { art = 'classic'; }
+        }
+        renderer = pcCreateRenderer(gl, canvas, art, animSeed);
         glOk = true;
       } catch (err) {
         renderer = null; glOk = false;

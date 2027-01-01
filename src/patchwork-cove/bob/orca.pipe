@@ -1,0 +1,50 @@
+# Patchwork Cove friendly orca (Bob 2.0 source) — rounded toy-harbour silhouette.
+# Bob axes: X right, -Y forward (nose), Z up; waterline at z=0. GLB export maps -Y forward
+# to +Z in the game, matching the renderer's orca local space (head at +Z, tail at -Z).
+# Replaces the classic procedural orca mesh 1:1: same sim position, leap arc, yaw and scale.
+
+# ---- main body + white belly ----
+body = sphere(1, segs=10, rings=5) | scale(0.62, 1.55, 0.56) | move(0, 0, 0)
+  | mat("plastic", color="#1b2433")
+belly = sphere(1, segs=8, rings=4) | scale(0.48, 1.28, 0.36) | move(0, -0.12, -0.24)
+  | mat("plastic", color="#f5f7fb")
+chin = sphere(1, segs=5, rings=3) | scale(0.32, 0.46, 0.22) | move(0, -1.42, -0.16)
+  | mat("plastic", color="#f5f7fb")
+
+# ---- head / rostrum ----
+head = sphere(1, segs=8, rings=4) | scale(0.46, 0.52, 0.42) | move(0, -1.42, -0.02)
+  | mat("plastic", color="#1b2433")
+snout = sphere(1, segs=5, rings=3) | scale(0.3, 0.38, 0.24) | move(0, -1.72, -0.1)
+  | mat("plastic", color="#1b2433")
+nose = sphere(0.085, segs=4, rings=3) | move(0, -1.98, 0.06)
+  | mat("rubber", color="#141a25")
+
+# ---- white eye patches + dark eyes ----
+patch_l = sphere(1, segs=5, rings=3) | scale(0.1, 0.3, 0.17) | rot(0, 0, 18) | move(-0.44, -1.22, 0.2)
+  | mat("plastic", color="#f5f7fb")
+patch_r = sphere(1, segs=5, rings=3) | scale(0.1, 0.3, 0.17) | rot(0, 0, -18) | move(0.44, -1.22, 0.2)
+  | mat("plastic", color="#f5f7fb")
+eye_l = sphere(0.06, segs=4, rings=3) | move(-0.53, -1.36, 0.1)
+  | mat("rubber", color="#141a25")
+eye_r = sphere(0.06, segs=4, rings=3) | move(0.53, -1.36, 0.1)
+  | mat("rubber", color="#141a25")
+
+# ---- dorsal fin ----
+dorsal = cone(0.05, 0.36, 0.78, segs=5, z0=0) | rot(-16, 0, 0) | move(0, 0.18, 0.48)
+  | mat("plastic", color="#1b2433")
+dorsal_tip = sphere(0.07, segs=4, rings=3) | move(0, 0.38, 1.25)
+  | mat("plastic", color="#1b2433")
+
+# ---- pectoral fins ----
+fin_l = sphere(1, segs=5, rings=3) | scale(0.44, 0.26, 0.1) | rot(0, 0, 28) | rot(-10, 0, 0) | move(-0.74, -0.22, -0.22)
+  | mat("plastic", color="#1b2433")
+fin_r = sphere(1, segs=5, rings=3) | scale(0.44, 0.26, 0.1) | rot(0, 0, -28) | rot(-10, 0, 0) | move(0.74, -0.22, -0.22)
+  | mat("plastic", color="#1b2433")
+
+# ---- tail flukes ----
+fluke_l = sphere(1, segs=5, rings=3) | scale(0.46, 0.3, 0.09) | rot(0, 0, 28) | move(-0.34, 1.76, 0.02)
+  | mat("plastic", color="#1b2433")
+fluke_r = sphere(1, segs=5, rings=3) | scale(0.46, 0.3, 0.09) | rot(0, 0, -28) | move(0.34, 1.76, 0.02)
+  | mat("plastic", color="#1b2433")
+tail = cone(0.16, 0.36, 0.7, segs=5) | rot(90, 0, 0) | move(0, 1.45, 0.02)
+  | mat("plastic", color="#1b2433")

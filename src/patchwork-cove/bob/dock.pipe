@@ -1,0 +1,55 @@
+# Patchwork Cove dock, pilings, railing, bollards and crane (Bob 2.0 source).
+# Authored in world coordinates mapped to Bob axes: pipe x = world x, pipe y = -world z,
+# pipe z = world y (GLB export restores world x, y, z with identity placement).
+# Dock crates / hanging crate are reused crate.pipe instances added in convert.mjs.
+# Collision rectangle and all positions are unchanged from the classic dock.
+
+# ---- 13 dock planks (alternating wood tones) ----
+plank_a = box(0.899, 4.65, 0.26) | move(-24.815, 21.25, 1.0) | mat("wood", color="#ad7845")
+plank_b = box(0.899, 4.65, 0.26) | move(-23.846, 21.25, 1.0) | mat("wood", color="#d49b61")
+plank_c = box(0.899, 4.65, 0.26) | move(-22.877, 21.25, 1.0) | mat("wood", color="#ad7845")
+plank_d = box(0.899, 4.65, 0.26) | move(-21.908, 21.25, 1.0) | mat("wood", color="#d49b61")
+plank_e = box(0.899, 4.65, 0.26) | move(-20.938, 21.25, 1.0) | mat("wood", color="#ad7845")
+plank_f = box(0.899, 4.65, 0.26) | move(-19.969, 21.25, 1.0) | mat("wood", color="#d49b61")
+plank_g = box(0.899, 4.65, 0.26) | move(-19.0, 21.25, 1.0) | mat("wood", color="#ad7845")
+plank_h = box(0.899, 4.65, 0.26) | move(-18.031, 21.25, 1.0) | mat("wood", color="#d49b61")
+plank_i = box(0.899, 4.65, 0.26) | move(-17.062, 21.25, 1.0) | mat("wood", color="#ad7845")
+plank_j = box(0.899, 4.65, 0.26) | move(-16.092, 21.25, 1.0) | mat("wood", color="#d49b61")
+plank_k = box(0.899, 4.65, 0.26) | move(-15.123, 21.25, 1.0) | mat("wood", color="#ad7845")
+plank_l = box(0.899, 4.65, 0.26) | move(-14.154, 21.25, 1.0) | mat("wood", color="#d49b61")
+plank_m = box(0.899, 4.65, 0.26) | move(-13.185, 21.25, 1.0) | mat("wood", color="#ad7845")
+
+# ---- pilings (6 pairs) ----
+pile_1a = cyl(0.2, 2.1, segs=4, z0=0) | move(-25.0, 23.2, -0.85) | mat("wood", color="#7a5230")
+pile_1b = cyl(0.2, 2.1, segs=4, z0=0) | move(-25.0, 19.35, -0.85) | mat("wood", color="#7a5230")
+pile_2a = cyl(0.2, 2.1, segs=4, z0=0) | move(-22.5, 23.2, -0.85) | mat("wood", color="#7a5230")
+pile_2b = cyl(0.2, 2.1, segs=4, z0=0) | move(-22.5, 19.35, -0.85) | mat("wood", color="#7a5230")
+pile_3a = cyl(0.2, 2.1, segs=4, z0=0) | move(-20.0, 23.2, -0.85) | mat("wood", color="#7a5230")
+pile_3b = cyl(0.2, 2.1, segs=4, z0=0) | move(-20.0, 19.35, -0.85) | mat("wood", color="#7a5230")
+pile_4a = cyl(0.2, 2.1, segs=4, z0=0) | move(-17.5, 23.2, -0.85) | mat("wood", color="#7a5230")
+pile_4b = cyl(0.2, 2.1, segs=4, z0=0) | move(-17.5, 19.35, -0.85) | mat("wood", color="#7a5230")
+pile_5a = cyl(0.2, 2.1, segs=4, z0=0) | move(-15.0, 23.2, -0.85) | mat("wood", color="#7a5230")
+pile_5b = cyl(0.2, 2.1, segs=4, z0=0) | move(-15.0, 19.35, -0.85) | mat("wood", color="#7a5230")
+pile_6a = cyl(0.2, 2.1, segs=4, z0=0) | move(-12.9, 23.2, -0.85) | mat("wood", color="#7a5230")
+pile_6b = cyl(0.2, 2.1, segs=4, z0=0) | move(-12.9, 19.35, -0.85) | mat("wood", color="#7a5230")
+
+# ---- railing along the water edge ----
+rail_post_a = cyl(0.11, 1.0, segs=4, z0=1.08) | move(-25.0, 19.15, 0) | mat("wood", color="#ad7845")
+rail_post_b = cyl(0.11, 1.0, segs=4, z0=1.08) | move(-21.0, 19.15, 0) | mat("wood", color="#ad7845")
+rail_post_c = cyl(0.11, 1.0, segs=4, z0=1.08) | move(-17.0, 19.15, 0) | mat("wood", color="#ad7845")
+rail_post_d = cyl(0.11, 1.0, segs=4, z0=1.08) | move(-13.0, 19.15, 0) | mat("wood", color="#ad7845")
+rail_beam = box(12.3, 0.22, 0.16) | move(-19.0, 19.15, 2.0) | mat("wood", color="#d49b61")
+
+# ---- bollards ----
+bollard_a = cyl(0.17, 0.4, segs=6, z0=1.1) | move(-24.2, 20.1, 0) | mat("clay", color="#6c7482")
+bollard_b = cyl(0.17, 0.4, segs=6, z0=1.1) | move(-20.6, 19.8, 0) | mat("clay", color="#6c7482")
+bollard_c = cyl(0.17, 0.4, segs=6, z0=1.1) | move(-13.6, 19.9, 0) | mat("clay", color="#6c7482")
+
+# ---- crane ----
+crane_mast = cyl(0.17, 4.2, segs=6, z0=1.0) | move(-15.6, 22.6, 0) | mat("wood", color="#7a5230")
+crane_brace = box(0.14, 0.14, 3.6) | rot(0, 18, 0) | move(-15.6, 22.6, 2.8) | mat("wood", color="#7a5230")
+crane_boom = box(0.28, 4.7, 0.28) | move(-15.6, 20.4, 5.05) | mat("wood", color="#ad7845")
+crane_tip = sphere(0.18, segs=4, rings=3) | move(-15.6, 18.1, 5.05) | mat("gold", color="#ffd65a")
+crane_cable = box(0.07, 0.07, 2.2) | move(-15.6, 18.7, 3.75) | mat("rubber", color="#1a1f29")
+crane_hook = box(0.42, 0.12, 0.42) | move(-15.6, 18.7, 2.78) | mat("clay", color="#6c7482")
+crane_base = box(0.9, 0.7, 0.55) | move(-15.6, 22.3, 1.25) | mat("clay", color="#6c7482")

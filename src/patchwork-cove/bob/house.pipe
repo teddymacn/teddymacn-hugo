@@ -1,0 +1,24 @@
+# Patchwork Cove red shore house (Bob 2.0 source), world coordinates.
+# pipe x = world x, pipe y = -world z, pipe z = world y (GLB restores world coords).
+# Position/size match the classic procedural red house; no collision/gameplay change.
+
+body = box(7.2, 5.0, 4.2) | bevel(vertical, 0.12, segs=1) | move(-20.5, 27.4, 3.3)
+  | mat("wood", color="#cc4a3d")
+trim = box(7.46, 5.26, 0.36) | move(-20.5, 27.4, 1.38) | mat("plastic", color="#fff2db")
+roof_front = box(8.3, 3.52, 0.25) | rot(31.4, 0, 0) | move(-20.5, 25.9, 6.235) | mat("plastic", color="#54454f")
+roof_back = box(8.3, 3.52, 0.25) | rot(-31.4, 0, 0) | move(-20.5, 28.9, 6.235) | mat("plastic", color="#54454f")
+chimney = box(0.85, 0.85, 2.2) | move(-17.9, 28.0, 6.5) | mat("concrete", color="#b3bac4")
+chimney_cap = box(1.05, 1.05, 0.2) | move(-17.9, 28.0, 7.65) | mat("plastic", color="#54454f")
+
+# ---- front (+world z = -pipe y) windows and door ----
+win_a_frame = box(1.42, 0.14, 1.42) | move(-22.75, 24.84, 3.9) | mat("plastic", color="#fff2db")
+win_a_glass = box(0.98, 0.16, 0.98) | move(-22.75, 24.78, 3.9) | mat("glass", color="#3f7aa8")
+win_a_bar_v = box(0.1, 0.12, 1.02) | move(-22.75, 24.72, 3.9) | mat("plastic", color="#fff2db")
+win_a_bar_h = box(1.02, 0.12, 0.1) | move(-22.75, 24.72, 3.9) | mat("plastic", color="#fff2db")
+win_b_frame = box(1.42, 0.14, 1.42) | move(-18.25, 24.84, 3.9) | mat("plastic", color="#fff2db")
+win_b_glass = box(0.98, 0.16, 0.98) | move(-18.25, 24.78, 3.9) | mat("glass", color="#3f7aa8")
+win_b_bar_v = box(0.1, 0.12, 1.02) | move(-18.25, 24.72, 3.9) | mat("plastic", color="#fff2db")
+win_b_bar_h = box(1.02, 0.12, 0.1) | move(-18.25, 24.72, 3.9) | mat("plastic", color="#fff2db")
+door_frame = box(1.34, 0.14, 2.3) | move(-20.5, 24.86, 2.58) | mat("plastic", color="#fff2db")
+door = box(1.0, 0.16, 2.06) | move(-20.5, 24.78, 2.5) | mat("wood", color="#6b4a2e")
+door_knob = sphere(0.08, segs=4, rings=3) | move(-20.88, 24.66, 2.5) | mat("gold", color="#ffd65a")
