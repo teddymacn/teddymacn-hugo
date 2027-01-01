@@ -4,6 +4,8 @@ date: 2027-01-01T13:30:00Z
 author: Teddy
 summary: "I gave my AI agents four hours to build a playable 3D game for desktop and mobile. Here is the game, how Dot orchestrated the Orca bots, and what the experiment tells me about cheap coding models, cached context and independent verification."
 format: interactive
+hideStreamMedia: true
+streamPlayLabel: "Patchwork Cove — Teddy's Tide Run"
 tags: ["AI", "Agentic Coding", "Orca", "DeepSeek", "WebGL"]
 draft: false
 cover:

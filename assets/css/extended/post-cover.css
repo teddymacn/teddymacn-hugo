@@ -44,24 +44,6 @@
     object-fit: cover;
 }
 
-@media (min-width: 761px) {
-    .stream-item--cover.stream-item--has-media {
-        grid-template-areas:
-            "head cover"
-            "copy cover"
-            "media media"
-            "foot foot";
-    }
-
-    .stream-item--cover.stream-item--has-media .stream-media {
-        grid-area: media;
-    }
-
-    .stream-item--cover.stream-item--has-media .stream-foot {
-        grid-area: foot;
-    }
-}
-
 @media (max-width: 760px) {
     .stream-item--cover {
         display: block;
