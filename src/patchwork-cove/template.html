@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Patchwork Cove: Teddy's Tide Run — playable 3D harbour game</title>
+<style>
+:root {
+  --navy: #12283f;
+  --navy-2: #1c3a5c;
+  --cream: #fff6e4;
+  --cream-2: #ffe9c4;
+  --gold: #ffd15c;
+  --gold-2: #f0a72c;
+  --red: #d8453a;
+  --red-2: #b7332a;
+  --teal: #27b6c9;
+  --ink: #17324f;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #0d4a63; color: var(--cream);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.game {
+  position: fixed; inset: 0; overflow: hidden; outline: none; touch-action: none;
+  background: linear-gradient(#79c4ee 0%, #bfe7f7 42%, #2a97b6 43%, #0f6f8f 100%);
+}
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: clamp(8px, 1.5vw, 16px); }
+.hud-top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 38px;
+  padding: 5px 12px; border-radius: 14px;
+  background: rgba(12, 36, 60, 0.84); border: 2px solid rgba(255, 226, 170, 0.32);
+  box-shadow: 0 3px 0 rgba(5, 18, 32, 0.45); color: var(--cream);
+}
+.chip .k { font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--gold); }
+.chip strong { font-size: clamp(17px, 2.2vw, 22px); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.chip-cargo.has-cargo { border-color: var(--gold); background: rgba(46, 34, 10, 0.88); }
+.chip-cargo.has-cargo strong { color: var(--gold); }
+.chip-timer.low { border-color: #ff8f7e; background: rgba(86, 22, 18, 0.9); }
+.chip-timer.low strong { color: #ffb3a6; }
+.chip-hint {
+  flex: 1 1 160px; justify-content: center; min-width: 0; text-align: center;
+  font-size: clamp(11px, 1.35vw, 14px); font-weight: 700; color: #e9f7ff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 14px;
+}
+.icon-btn {
+  pointer-events: auto; flex: 0 0 auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin-left: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 14px; border: 2px solid rgba(255, 226, 170, 0.36); cursor: pointer;
+  background: rgba(12, 36, 60, 0.86); color: var(--cream); box-shadow: 0 3px 0 rgba(5, 18, 32, 0.45);
+  touch-action: manipulation; padding: 0;
+}
+.icon-btn:hover { background: rgba(28, 58, 92, 0.95); }
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(5, 18, 32, 0.45); }
+.icon-btn:focus-visible, .btn:focus-visible, .boost-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.boost-wrap {
+  position: absolute; left: 50%; bottom: clamp(10px, 2.2vh, 20px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  opacity: 0; transition: opacity 0.18s ease;
+}
+.game[data-status="running"] .boost-wrap { opacity: 1; }
+.boost-meter {
+  width: clamp(92px, 20vw, 190px); height: 12px; border-radius: 999px; overflow: hidden;
+  background: rgba(10, 28, 46, 0.82); border: 2px solid rgba(255, 226, 170, 0.45); box-shadow: 0 2px 0 rgba(5, 18, 32, 0.4);
+}
+.boost-fill {
+  display: block; width: 100%; height: 100%; transform-origin: 0 50%; transform: scaleX(1);
+  background: linear-gradient(90deg, #ffd15c, #ff9a3c); transition: transform 0.08s linear;
+}
+.boost-meter.active .boost-fill { background: linear-gradient(90deg, #fff3a8, #ffb347); }
+.boost-meter.low .boost-fill { background: linear-gradient(90deg, #ff9a8a, #d8453a); }
+.boost-key { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fff3dc; text-shadow: 0 1px 2px rgba(4, 16, 28, 0.8); }
+.game.touch .boost-key { display: none; }
+.game.touch .boost-wrap { left: 50%; bottom: clamp(8px, 2vh, 18px); }
+.touch-controls { display: none; }
+.game.touch[data-status="running"] .touch-controls { display: block; }
+.joystick {
+  position: absolute; left: clamp(12px, 3vw, 28px); bottom: clamp(14px, 3vh, 28px);
+  width: clamp(96px, 23vw, 132px); aspect-ratio: 1 / 1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 246, 228, 0.26), rgba(12, 36, 60, 0.62));
+  border: 2px solid rgba(255, 232, 190, 0.6); box-shadow: 0 4px 0 rgba(5, 18, 32, 0.4), inset 0 0 18px rgba(5, 18, 32, 0.35);
+  pointer-events: auto; touch-action: none; cursor: grab;
+}
+.joystick svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; pointer-events: none; }
+.joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1 / 1; margin: -22% 0 0 -22%;
+  border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff8e8, #ffd15c 70%, #eaa42e);
+  border: 2px solid rgba(90, 52, 16, 0.5); box-shadow: 0 3px 0 rgba(90, 52, 16, 0.45);
+  pointer-events: none; will-change: transform;
+}
+.boost-btn {
+  position: absolute; right: clamp(12px, 3vw, 28px); bottom: clamp(14px, 3vh, 28px);
+  width: clamp(86px, 21vw, 118px); aspect-ratio: 1 / 1; border-radius: 50%;
+  border: 3px solid #ffe6c4; cursor: pointer; pointer-events: auto; touch-action: none; padding: 0;
+  background: radial-gradient(circle at 38% 30%, #ff9a7c, #e2503f 58%, #b7332a);
+  color: #fff8ec; font: inherit; font-weight: 900; font-size: clamp(12px, 2.6vw, 15px); letter-spacing: 0.06em;
+  box-shadow: 0 5px 0 rgba(84, 24, 18, 0.75), 0 8px 18px rgba(5, 18, 32, 0.35);
+  text-shadow: 0 1px 0 rgba(84, 24, 18, 0.6);
+}
+.boost-btn.pressed, .boost-btn:active { transform: translateY(3px) scale(0.97); box-shadow: 0 2px 0 rgba(84, 24, 18, 0.75); filter: brightness(1.12); }
+.boost-btn.low { opacity: 0.62; filter: saturate(0.6); }
+.boost-btn.low.pressed { opacity: 0.85; }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  padding: clamp(8px, 2.2vw, 22px);
+  background: radial-gradient(ellipse at center, rgba(8, 30, 52, 0.28), rgba(5, 20, 38, 0.72));
+}
+.overlay[hidden] { display: none; }
+.card {
+  width: min(560px, 100%); max-height: 100%; overflow: auto; touch-action: pan-y;
+  background: linear-gradient(#fffaf0, #ffeccb); color: var(--ink);
+  border-radius: 22px; border: 3px solid var(--gold);
+  box-shadow: 0 9px 0 rgba(92, 46, 18, 0.38), 0 20px 44px rgba(0, 0, 0, 0.38);
+  padding: clamp(14px, 2.6vw, 26px); text-align: center;
+}
+.card h1, .card h2 { margin: 0; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; color: var(--ink); }
+.card h1 { font-size: clamp(22px, 4.2vw, 36px); }
+.card h2 { font-size: clamp(22px, 4vw, 32px); }
+.kicker {
+  display: inline-block; margin: 6px 0 2px; padding: 3px 14px; border-radius: 999px;
+  background: linear-gradient(#e65a4c, #c93c31); color: #fff8ec; font-weight: 900;
+  font-size: clamp(11px, 1.6vw, 14px); letter-spacing: 0.06em; text-transform: uppercase;
+  transform: rotate(-1.4deg); box-shadow: 0 3px 0 rgba(120, 34, 26, 0.55);
+}
+.sub { margin: 10px auto 0; max-width: 46ch; font-size: clamp(12.5px, 1.7vw, 15px); line-height: 1.45; color: #3c526b; font-weight: 600; }
+.short-hint { display: none; margin: 8px 0 4px; font-size: 12.5px; font-weight: 800; line-height: 1.3; color: #3c526b; }
+.short-hint .sh-touch { display: none; }
+.game.touch .short-hint .sh-touch { display: inline; }
+.game.touch .short-hint .sh-desk { display: none; }
+.controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 14px; text-align: left; }
+.ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; padding: 7px 10px; border-radius: 11px; background: rgba(23, 50, 79, 0.08); font-size: 12.5px; font-weight: 700; color: #2a425e; }
+.ctrl .keys { display: inline-flex; gap: 3px; }
+kbd { font: inherit; font-weight: 800; font-size: 11.5px; background: var(--ink); color: #fff6e4; border-radius: 6px; padding: 1px 6px; box-shadow: 0 2px 0 rgba(6, 18, 32, 0.45); }
+.ctrl-touch { display: none; }
+.game.touch .ctrl-touch { display: flex; }
+.game.touch .ctrl-desk { display: none; }
+.btn {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; min-width: 148px; line-height: 1.15;
+  padding: 12px 28px; border-radius: 15px; font-size: clamp(16px, 2vw, 19px); letter-spacing: 0.02em;
+  color: #fff8ec; background: linear-gradient(#ff7a5c, #d8453a); box-shadow: 0 5px 0 #9c2a22;
+  touch-action: manipulation; margin: 4px 4px 0;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c2a22; }
+.btn.alt { background: linear-gradient(#5b9ee6, #2e6fc4); box-shadow: 0 5px 0 #1c4a8a; }
+.btn.alt:active { box-shadow: 0 2px 0 #1c4a8a; }
+.seed-line { margin: 10px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #7a8798; }
+.final-score { font-size: clamp(40px, 9vw, 64px); font-weight: 900; line-height: 1; color: var(--red); margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.final-label { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #6a7a8e; }
+.lost-note { margin: 8px auto 0; font-size: 13px; font-weight: 800; color: #3c526b; }
+.lost-note.lost { color: #b7332a; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 10px; }
+.stat-box { background: rgba(23, 50, 79, 0.08); border-radius: 12px; padding: 7px 11px; text-align: left; }
+.stat-box span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #62738a; }
+.stat-box b { display: block; font-size: clamp(15px, 2.2vw, 19px); font-weight: 900; color: var(--ink); }
+#ov-gl { background: linear-gradient(#7ac4ee 0%, #c4e8f8 46%, #2f9bb9 46.5%, #0d6786 100%); }
+#ov-gl .card { border-color: #8ed3ea; }
+.nogl .hud, .nogl .overlay:not(#ov-gl) { display: none !important; }
+#ov-lost { z-index: 7; background: rgba(5, 20, 38, 0.55); }
+#ov-lost .card { width: min(360px, 100%); padding: 18px 20px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 640px) {
+  .hud-top { gap: 6px; }
+  .chip { min-height: 34px; padding: 4px 9px; border-radius: 12px; gap: 5px; }
+  .chip .k { font-size: 10px; }
+  .chip-hint { order: 6; flex-basis: 100%; min-height: 28px; padding: 3px 10px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; order: 5; }
+  .chip-timer { margin-left: auto; }
+  .icon-btn { margin-left: 0; }
+}
+@media (max-width: 360px) {
+  .hud { padding: 6px; }
+  .hud-top { gap: 4px; }
+  .chip { min-height: 32px; padding: 3px 7px; gap: 4px; border-radius: 11px; }
+  .chip .k { font-size: 9px; letter-spacing: 0.05em; }
+  .chip strong { font-size: 15px; }
+  .chip-hint { order: 6; flex: 1 1 100%; min-height: 24px; font-size: 10.5px; padding: 2px 8px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 11px; margin-left: 0; }
+}
+@media (max-height: 470px) {
+  .controls, .sub { display: none; }
+  .short-hint { display: block; margin: 6px 0 3px; font-size: 12px; }
+  #ov-gl .card { padding: 12px 18px; }
+  #ov-gl .sub { display: block; margin-top: 6px; font-size: 12px; line-height: 1.35; }
+  .card { padding: 10px 16px; border-radius: 18px; }
+  .card h1 { font-size: clamp(19px, 3.4vw, 26px); }
+  .card h2 { font-size: clamp(18px, 3.2vw, 24px); }
+  .kicker { margin: 3px 0 0; font-size: 10.5px; padding: 2px 11px; }
+  .btn { min-height: 46px; min-width: 148px; padding: 8px 24px; font-size: 15px; border-radius: 12px; }
+  .seed-line { margin-top: 6px; }
+  .final-score { font-size: clamp(30px, 7vw, 46px); }
+  .stats { margin: 7px 0 6px; gap: 6px; }
+  .stat-box { padding: 4px 9px; }
+  .lost-note { margin-top: 4px; font-size: 12px; }
+  .joystick { width: clamp(84px, 20vw, 112px); }
+  .boost-btn { width: clamp(76px, 18vw, 100px); }
+  .chip { min-height: 32px; padding: 3px 10px; }
+}
+@media (max-height: 420px) {
+  /* Compact End overlay (260px feed cards, 340px mobile feed cards, landscape phones). */
+  #ov-end .card { padding: 9px 14px; border-radius: 16px; }
+  #ov-end h2 { font-size: clamp(16px, 3vw, 20px); }
+  #ov-end .final-score { font-size: clamp(24px, 5vw, 30px); margin: 0; }
+  #ov-end .final-label { font-size: 9.5px; }
+  #ov-end .lost-note { display: none; }
+  #ov-end .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 5px 0 5px; }
+  #ov-end .stat-box { padding: 4px 7px; border-radius: 9px; }
+  #ov-end .stat-box span { font-size: 8.5px; letter-spacing: 0.04em; line-height: 1.15; }
+  #ov-end .stat-box b { font-size: 14px; line-height: 1.15; }
+  #ov-end .seed-line { margin-top: 4px; font-size: 10px; }
+  #ov-end .btn { margin-top: 2px; }
+}
+@media (max-height: 300px) {
+  .overlay { padding: 6px 10px; }
+  .card { padding: 8px 14px; }
+  .card-start .kicker { display: none; }
+  .card-start .seed-line { display: none; }
+  .card h1 { font-size: 18px; }
+  .btn { min-height: 46px; min-width: 148px; padding: 7px 22px; font-size: 14px; }
+  .chip-hint { min-height: 24px; }
+  .short-hint { margin: 5px 0 2px; font-size: 11.5px; }
+  #ov-end h2 { font-size: 16px; }
+  #ov-end .final-score { font-size: 24px; }
+  #ov-end .final-label { font-size: 9px; }
+  #ov-end .stats { margin: 4px 0 4px; gap: 3px; }
+  #ov-end .stat-box { padding: 3px 6px; }
+  #ov-end .stat-box span { font-size: 8px; }
+  #ov-end .stat-box b { font-size: 13px; }
+  #ov-end .seed-line { margin-top: 3px; font-size: 9.5px; }
+  #ov-end .btn { margin-top: 2px; padding: 7px 20px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boost-fill { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="game" class="game" data-status="ready" tabindex="-1">
+  <canvas id="gl" aria-label="3D harbour: Teddy's tugboat, floating cargo crates, a lighthouse island and a friendly orca"></canvas>
+  <div class="hud" id="hud">
+    <div class="hud-top">
+      <div class="chip chip-score"><span class="k">Score</span><strong id="hud-score">0</strong></div>
+      <div class="chip chip-cargo"><span class="k">Cargo</span><strong id="hud-cargo">0</strong></div>
+      <div class="chip chip-hint" id="hud-hint">Collect crates · Bank at the lighthouse ring</div>
+      <div class="chip chip-timer"><span class="k">Time</span><strong id="hud-time">1:00</strong></div>
+      <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc or P)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.6" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.6" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="boost-wrap" id="boost-wrap" aria-hidden="true">
+      <div class="boost-meter" id="boost-meter"><span id="boost-fill" class="boost-fill"></span></div>
+      <span class="boost-key">Space · Boost</span>
+    </div>
+    <div class="touch-controls" id="touch-controls">
+      <div class="joystick" id="joystick" role="group" aria-label="Touch steering pad: drag to steer and set throttle">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 L60 24 L40 24 Z M50 88 L60 76 L40 76 Z M12 50 L24 40 L24 60 Z M88 50 L76 40 L76 60 Z" fill="#fff6e4"/></svg>
+        <div class="joy-knob" id="joy-knob"></div>
+      </div>
+      <button class="boost-btn" id="btn-boost" type="button" aria-label="Boost">BOOST</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-start">
+    <div class="card card-start">
+      <h1>Patchwork Cove</h1>
+      <div class="kicker">Teddy's Tide Run</div>
+      <p class="short-hint"><span class="sh-desk">WASD / arrows steer · Space boosts · Esc pauses</span><span class="sh-touch">Left pad steers · BOOST boosts · II pauses</span></p>
+      <p class="sub">A 60-second toy-harbour run. Scoop up floating cargo crates, ride the orca's waves and bank your haul inside the glowing lighthouse ring before the bell.</p>
+      <div class="controls">
+        <div class="ctrl ctrl-desk"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>or arrow keys: steer &amp; throttle</span></div>
+        <div class="ctrl ctrl-desk"><span class="keys"><kbd>Space</kbd></span><span>boost</span></div>
+        <div class="ctrl ctrl-desk"><span class="keys"><kbd>Esc</kbd><kbd>P</kbd></span><span>pause</span></div>
+        <div class="ctrl ctrl-touch"><span class="keys"><kbd>Left pad</kbd></span><span>drag to steer &amp; throttle</span></div>
+        <div class="ctrl ctrl-touch"><span class="keys"><kbd>BOOST</kbd></span><span>hold for a speed burst</span></div>
+        <div class="ctrl ctrl-touch"><span class="keys"><kbd>II</kbd></span><span>pause button up top</span></div>
+        <div class="ctrl"><span>Red crates &amp; the sea ramp are bonus points</span></div>
+      </div>
+      <button id="btn-start" class="btn" type="button">Start run</button>
+      <p class="seed-line" id="start-seed">Seed 20270101 · 60 seconds</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-pause" hidden>
+    <div class="card">
+      <h2>Paused</h2>
+      <p class="sub">Take a breath. The tide waits for you.</p>
+      <div style="margin-top:12px">
+        <button id="btn-resume" class="btn" type="button">Resume</button>
+        <button id="btn-restart-pause" class="btn alt" type="button">Restart</button>
+      </div>
+      <p class="seed-line" id="pause-seed">Seed 20270101</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-end" hidden>
+    <div class="card">
+      <h2>Time's up!</h2>
+      <div class="final-score" id="end-score">0</div>
+      <div class="final-label">Banked score</div>
+      <p class="lost-note" id="end-lost">All carried cargo was banked.</p>
+      <div class="stats">
+        <div class="stat-box"><span>Crates collected</span><b id="end-crates">0 / 11</b></div>
+        <div class="stat-box"><span>Cargo lost at the bell</span><b id="end-lost-count">0 crates</b></div>
+        <div class="stat-box"><span>Ramp jumps</span><b id="end-jumps">0</b></div>
+        <div class="stat-box"><span>Orca waves ridden</span><b id="end-orcas">0</b></div>
+      </div>
+      <button id="btn-restart" class="btn" type="button">Play again</button>
+      <p class="seed-line" id="end-seed">Seed 20270101</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-gl" hidden>
+    <div class="card">
+      <h2>WebGL not available</h2>
+      <p class="sub">This 3D harbour game needs WebGL2, which this browser or preview does not currently provide. Open the embed in a browser with WebGL enabled to sail with Teddy.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-lost" hidden>
+    <div class="card">
+      <h2>Graphics paused</h2>
+      <p class="sub">The 3D view was interrupted. Restoring the harbour…</p>
+    </div>
+  </div>
+
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+</div>
+<script>
+/*__GAME_SCRIPT__*/
+</script>
+</body>
+</html>
