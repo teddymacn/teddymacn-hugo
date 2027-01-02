@@ -60,6 +60,8 @@
                     {{- with $summary }}<p class="stream-excerpt">{{ . }}</p>{{ end }}
                     {{- if and .Params.hideStreamMedia (eq $format "interactive") }}
                     <p class="stream-play"><a class="stream-play-link" href="{{ .RelPermalink }}" aria-label="Play game: {{ $playLabel }}">Play game <span aria-hidden="true">→</span></a></p>
+                    {{- else if and .Params.hideStreamMedia (eq $format "video") }}
+                    <p class="stream-play"><a class="stream-play-link" href="{{ .RelPermalink }}" aria-label="Play video: {{ $playLabel }}">Play video <span aria-hidden="true">→</span></a></p>
                     {{- end }}
                 </div>
                 {{- with $media }}
